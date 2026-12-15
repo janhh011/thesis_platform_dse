@@ -184,6 +184,14 @@ tr.clk:hover .lk{text-decoration:underline}
 td.chev{color:var(--red);font-size:24px;font-weight:300;text-align:right;width:24px}
 .row>.btn,.files .link,.att .link{flex:none}
 .row>select.f{flex:1}
+.ex{background:#fdf6f6;border-left:4px solid var(--red);border-radius:0 6px 6px 0;padding:14px 16px;margin-top:16px;font-size:15px;line-height:1.6}
+.exl{margin:0 0 6px!important;font-size:13px;font-weight:700;color:var(--red)}
+.hh{font-size:16px;margin:16px 0 6px}
+.tips{margin:0;padding-left:20px;font-size:15px}.tips li{margin:3px 0}
+.pit li::marker{color:var(--orange)}
+.exhint{display:flex;gap:14px;align-items:center;justify-content:space-between;background:var(--soft);border-radius:6px;padding:14px 16px;margin-top:16px;flex-wrap:wrap}
+.exhint b{display:block;color:var(--strong)}.exhint span{font-size:14px;color:var(--mute)}
+#modal .card.wide{max-width:680px}
 .tl{display:flex;gap:18px;align-items:flex-start;padding:16px 0;border-top:1px solid var(--line)}
 .tl:first-of-type{border-top:0;padding-top:4px}
 .tl .h{color:var(--strong)}
@@ -454,6 +462,7 @@ function sStart(){
       <section class="card" id="phase"><h2>Phase ${s.phase+1}: ${p.t}</h2><p class="lead">${p.goal}</p>
         ${p.items.map((t, k) => `<label class="check ${done.includes(k)?'on':''}"><input type="checkbox" data-chk="${k}" ${done.includes(k)?'checked':''}><span>${t}</span></label>`).join('')}
         <p class="small mute" style="margin:12px 0 0">Die Checkliste ist nur für dich. Die nächste Phase schaltet deine Betreuung nach dem Termin frei.</p>
+        <div class="exhint"><div><b>Wie sieht ein gutes Ergebnis aus?</b><span>Beispiel, Tipps und Stolpersteine · typische Dauer ${HELP[s.phase].dur}</span></div><button class="btn sec sm" data-a="phaseinfo" data-v="${s.phase}">Ansehen</button></div>
       </section>
     </div>
     <div class="stack">
@@ -685,6 +694,32 @@ function wRegeln(){
     </section></div></div>`;
 }
 
+/* ---------- Hilfen pro Phase (durchgehendes fiktives Beispiel) ---------- */
+const HELP = [
+  {dur:'1 bis 2 Wochen', ex:'<b>Themenskizze</b><br>Problem: Online-Shops setzen immer mehr KI-Empfehlungen ein, viele Kund*innen misstrauen ihnen aber.<br>Idee: Untersuchen, ob eine Erklärung der Empfehlung das Vertrauen erhöht.<br>Methode: Online-Experiment mit einem simulierten Shop.',
+   tips:['Schreib lieber eine klare Seite als drei vage.','Bring zwei bis drei Paper mit, die dich auf das Thema gebracht haben.'], pit:['Thema ist ein Bereich, keine Frage („KI im E-Commerce“).']},
+  {dur:'2 bis 3 Wochen', ex:'<b>Forschungsfrage</b><br>„Wie wirkt sich eine Erklärung von KI-Produktempfehlungen (mit vs. ohne) auf das Vertrauen und die Kaufabsicht von Nutzer*innen aus?“',
+   tips:['Benenne, was du veränderst (Erklärung) und was du misst (Vertrauen, Kaufabsicht).','Prüf, ob sich die Frage mit einem Experiment in 10 bis 15 Minuten beantworten lässt.'], pit:['Zu breit: „Wie beeinflusst KI den Onlinehandel?“','Mehrere Fragen in einer versteckt.']},
+  {dur:'3 bis 4 Wochen', ex:'<b>Hypothesen</b><br>H1: Eine Erklärung der Empfehlung erhöht das Vertrauen in die Empfehlung.<br>H2: Vertrauen erhöht die Kaufabsicht.<br>H3: Vertrauen vermittelt den Effekt der Erklärung auf die Kaufabsicht.<br><span class="mute">Grundlage: Konzeptmatrix mit 22 Quellen, Spalten Konstrukt, Theorie, Methode, Befund.</span>',
+   tips:['Jede Hypothese braucht eine Herleitung aus Theorie und bisherigen Befunden.','Nutze etablierte Konstrukte und Skalen statt eigener Begriffe.'], pit:['Hypothesen, die sich nicht testen lassen („KI ist wichtig“).','Literatur nur zusammengefasst statt verglichen.']},
+  {dur:'2 bis 3 Wochen', ex:'<b>Experimentdesign</b><br>2 Bedingungen (Erklärung ja oder nein), between-subjects, simulierter Onlineshop.<br>Messung: Vertrauen und Kaufabsicht mit etablierten 7-stufigen Skalen, dazu ein Aufmerksamkeitscheck.<br>Power-Analyse: mittlerer Effekt (d = 0,5), α = 0,05, Power 0,8, also ca. 64 Personen pro Gruppe, rund 130 insgesamt.',
+   tips:['Lege vorher fest, wen du ausschließt (z. B. falscher Aufmerksamkeitscheck).','Halte alles außer der Manipulation in beiden Bedingungen gleich.'], pit:['Zu viele Bedingungen für die verfügbare Stichprobe.','Manipulation so schwach, dass sie niemand bemerkt.']},
+  {dur:'1 bis 2 Wochen', ex:'<b>Gliederung des Exposés (ca. 5 Seiten)</b><br>1. Motivation und Problem (1 S.)<br>2. Forschungsfrage und Hypothesen (1 S.)<br>3. Methode: Design, Messung, Stichprobe (2 S.)<br>4. Zeitplan bis zur Abgabe (0,5 S.)<br>Literatur',
+   tips:['Das Exposé ist dein Vertrag mit der Betreuung. Was hier steht, gilt.','Plan im Zeitplan Puffer für Pretest und Erhebung ein.'], pit:['Methodenteil zu knapp, Motivation zu lang.']},
+  {dur:'2 bis 4 Wochen', ex:'<b>Pretest-Protokoll</b><br>8 Personen getestet. 2 haben die Erklärung übersehen, also größer und höher platziert.<br>Bearbeitungszeit im Schnitt 9 Minuten, Vergütung entsprechend angepasst.<br>Daten kommen vollständig im Export an.',
+   tips:['Teste auch auf dem Handy, falls Teilnehmende es nutzen dürfen.','Prüf vor dem Start, ob der Datenexport alle Variablen enthält.'], pit:['Pretest übersprungen und Fehler erst nach der Erhebung bemerkt.']},
+  {dur:'3 bis 5 Wochen', ex:'<b>Ergebnis (Auszug)</b><br>136 Teilnehmende, 6 nach Aufmerksamkeitscheck ausgeschlossen, N = 130.<br>Vertrauen mit Erklärung höher als ohne (M = 5,1 vs. 4,4 auf 7er-Skala, signifikant). H1 unterstützt.<br>Mediation über Vertrauen bestätigt. H3 unterstützt.',
+   tips:['Halte dich an die Analyse, die du im Exposé geplant hast.','Dokumentier jeden Bereinigungsschritt im Skript, nicht von Hand.'], pit:['Nach dem Ergebnis neue Hypothesen „passend“ machen.']},
+  {dur:'6 bis 8 Wochen', ex:'<b>Gliederung der Arbeit</b><br>1. Einleitung<br>2. Grundlagen und verwandte Arbeiten<br>3. Hypothesenentwicklung<br>4. Methode<br>5. Ergebnisse<br>6. Diskussion mit Implikationen und Limitationen<br>7. Fazit',
+   tips:['Schreib Methode und Ergebnisse zuerst, die Einleitung zuletzt.','Reich das Kapitel für Feedback früh ein, nicht kurz vor Abgabe.'], pit:['Diskussion wiederholt nur die Ergebnisse statt sie einzuordnen.']},
+  {dur:'1 bis 2 Wochen', ex:'<b>Abgabepaket</b><br>Arbeit als PDF mit unterschriebener Eigenständigkeitserklärung.<br>Daten, Analyseskript und Experiment als ZIP.<br>Abschlusspräsentation: ca. 15 Minuten plus Diskussion.',
+   tips:['Lies die Prüfungsordnung zu Format und Abgabeweg rechtzeitig.','Lass die Arbeit von einer Person gegenlesen, die das Thema nicht kennt.'], pit:['Abgabefrist mit dem Termin der Präsentation verwechselt.']}
+];
+const helpBlock = i => { const h = HELP[i]; return `
+  <div class="ex"><p class="exl">Beispiel aus einer fiktiven Arbeit</p>${h.ex}</div>
+  <div class="two" style="margin-top:6px"><div><h3 class="hh">Tipps</h3><ul class="tips">${h.tips.map(t => `<li>${t}</li>`).join('')}</ul></div>
+  <div><h3 class="hh">Häufige Stolpersteine</h3><ul class="tips pit">${h.pit.map(t => `<li>${t}</li>`).join('')}</ul></div></div>`; };
+
 /* ---------- Einführung ---------- */
 const INTRO = [
   s => ({h:'Willkommen im Thesis-Portal', b:`<p>Hier läuft die Betreuung deiner ${esc(s.kind)} zusammen: Termine, Unterlagen und Antworten auf häufige Fragen. Deine Betreuung ist <b>${esc(sup(s.sup).name)}</b>.</p>
@@ -731,10 +766,14 @@ function modalView(){
     <p>Der Termin am <b>${dShort(x.start)}, ${tm(x.start)} Uhr</b> wird freigegeben. Hochgeladene Dateien zu diesem Termin werden entfernt.</p>
     <div class="row" style="margin-top:18px"><button class="btn" data-a="docancel" data-v="${x.id}">Ja, absagen</button><button class="btn sec" data-a="close">Behalten</button></div></div>`;
   if(m.k === 'phase'){ const p = PHASES[m.i]; const s = stu(S.cur);
-    return `<div class="card">${close}<h2>Phase ${m.i+1}: ${p.t}</h2>
-    <p>${p.goal}</p><h3 style="font-size:16px;margin:16px 0 6px">Das gehört dazu</h3><ul style="margin:0;padding-left:20px">${p.items.map(t => `<li>${t}</li>`).join('')}</ul>
-    <p class="small mute" style="margin:16px 0 0">${m.i<s.phase?'Diese Phase hast du abgeschlossen.':m.i===s.phase?'Hier bist du gerade.':'Diese Phase kommt noch.'}</p>
-    <div class="row" style="margin-top:18px"><button class="btn sec" data-a="close">Schließen</button></div></div>`; }
+    return `<div class="card wide">${close}<h2>Phase ${m.i+1}: ${p.t}</h2>
+    <div class="row" style="margin:-4px 0 10px">${badge(m.i<s.phase?'ok':m.i===s.phase?'bad':'neutral', m.i<s.phase?'Abgeschlossen':m.i===s.phase?'Hier bist du gerade':'Kommt noch')}<span class="small mute">Typische Dauer: ${HELP[m.i].dur}</span></div>
+    <p style="margin:0">${p.goal}</p><h3 class="hh">Das gehört dazu</h3><ul class="tips">${p.items.map(t => `<li>${t}</li>`).join('')}</ul>
+    ${helpBlock(m.i)}
+    <div class="row" style="margin-top:18px;justify-content:space-between">
+      ${m.i>0 ? `<button class="btn sec" data-a="phaseinfo" data-v="${m.i-1}">‹ Phase ${m.i}</button>` : '<span></span>'}
+      ${m.i<PHASES.length-1 ? `<button class="btn sec" data-a="phaseinfo" data-v="${m.i+1}">Phase ${m.i+2} ›</button>` : '<button class="btn sec" data-a="close">Schließen</button>'}
+    </div></div>`; }
   if(m.k === 'addslots') return `<div class="card">${close}<h2>Zeitfenster freigeben</h2>
     <form data-f="slots">
       <label class="f" for="sd">Datum</label><input type="date" id="sd" value="2027-01-26" required>
