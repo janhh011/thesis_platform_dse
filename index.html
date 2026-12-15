@@ -265,6 +265,38 @@ td.chev{color:var(--red);font-size:24px;font-weight:300;text-align:right;width:2
 .legend{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:12px;font-size:14px;color:var(--mute)}
 .legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px}
 .lf{background:#fdecee;border-left:3px solid var(--red)}.lb{background:var(--red)}.lx{background:#e4e4e4}
+.sd{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:4px}
+.sd>.card{display:flex;flex-direction:column}
+.span2{grid-column:span 2}.span3{grid-column:1/-1}
+@media(max-width:900px){.sd{grid-template-columns:minmax(0,1fr)}.span2,.span3{grid-column:auto}}
+.tl0{margin:0 0 10px;font-size:14px;font-weight:700;color:var(--mute)}
+.focus{border-left:5px solid var(--red);justify-content:center}
+.focus h2{font-size:clamp(22px,2.4vw,28px);margin:0}
+.fs{margin:6px 0 18px;color:var(--mute);font-size:17px}
+.btn.big{align-self:flex-start;font-size:17px;padding:12px 26px;min-height:50px}
+@media(max-width:560px){.btn.big{align-self:stretch}}
+.big0{font-size:30px;font-weight:800;color:var(--strong);margin:0 0 4px;line-height:1.1}
+.big0 span{font-size:16px;font-weight:600;color:var(--mute)}
+.th{font-size:18px;margin:0 0 10px}
+.tfoot{margin-top:auto;padding-top:12px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.tfoot.col{flex-direction:column;gap:0}
+.tfoot .link{min-height:36px;text-align:left}
+.link.mutel{color:var(--mute);font-weight:600}
+.pbar{height:6px;background:var(--line);border-radius:3px}.pbar i{display:block;height:100%;background:var(--green);border-radius:3px}
+.appt .h{color:var(--strong);font-size:16px}
+.hroad{list-style:none;margin:14px 0 0;padding:0;display:flex;overflow-x:auto;scroll-snap-type:x proximity}
+.hroad li{flex:1 0 96px;position:relative;scroll-snap-align:start}
+.hroad li::before{content:"";position:absolute;top:21px;left:-50%;right:50%;height:3px;background:var(--line)}
+.hroad li:first-child::before{display:none}
+.hroad li.done::before,.hroad li.cur::before{background:var(--red)}
+.hroad button{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;border:0;background:none;padding:4px 4px 6px;color:var(--mute);font-size:13px;text-align:center;border-radius:6px;min-height:44px}
+.hroad button:hover{background:var(--soft)}
+.hroad i{position:relative;z-index:1;font-style:normal;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:#fff;border:2px solid #c9c9c9;color:var(--mute);font-size:15px}
+.hroad .done i{background:var(--red);border-color:var(--red);color:#fff}
+.hroad .done button{color:var(--ink)}
+.hroad .cur i{background:#fff;border:3px solid var(--red);color:var(--red);box-shadow:0 0 0 5px #fbe0e3}
+.hroad .cur button{color:var(--strong);font-weight:700}
+.hero.sm{padding:22px 0 calc(26px + 3.5vw)}
 .tl{display:flex;gap:18px;align-items:flex-start;padding:16px 0;border-top:1px solid var(--line)}
 .tl:first-of-type{border-top:0;padding-top:4px}
 .tl .h{color:var(--strong)}
@@ -489,7 +521,7 @@ function loginView(){
 /* ---------- Studierende ---------- */
 function sHero(s){
   const pct = Math.round((s.phase + .5) / PHASES.length * 100);
-  return `<section class="hero"><div class="wrap">
+  return `<section class="hero sm"><div class="wrap">
     <div><p class="kick">${esc(s.kind)} · ${esc(s.code)} · betreut von ${esc(sup(s.sup).name)}</p>
     <h1>${esc(s.topic)}</h1></div>
     <div class="prog"><div class="n"><b>${s.phase+1}</b>von ${PHASES.length} Phasen</div>
@@ -514,43 +546,49 @@ function todos(s){
   return t;
 }
 function sStart(){
-  const s = stu(S.cur), nb = nextBooking(s.id), done = (S.checks[s.id] || {})[s.phase] || [];
-  const list = todos(s).map((x, i) => `<div class="todo ${x.hot?'hot':''}"><div class="num">${i+1}</div>
-    <div class="txt"><b>${x.b}</b><span>${x.s}</span></div>
-    <button class="btn ${x.sec?'sec':''}" data-a="${x.a}" data-v="${x.v}">${x.btn}</button></div>`).join('');
+  const s = stu(S.cur), nb = nextBooking(s.id), done = (S.checks[s.id] || {})[s.phase] || [], p = PHASES[s.phase];
+  const step = todos(s)[0];
+  const mine = mySlots(s.id).map(x => x.id), docs = S.uploads.filter(u => mine.includes(u.slot)).sort((a,b) => b.at - a.at);
+  const fq = S.faq.filter(f => f.p === s.phase).length;
   let appt;
   if(nb){
     const u = upState(nb);
     appt = `<div class="appt">${dateTile(nb.start)}<div style="flex:1">
-      <h3>${dShort(nb.start)} · ${tm(nb.start)} bis ${tm(addMin(nb.start, nb.dur))} Uhr</h3>
-      <p class="mute">Mit ${esc(sup(nb.sup).name)} · Raum H 9152 oder per Zoom</p>
-      <div class="row" style="margin-top:10px">${badge(u.k, u.txt)}</div>
-      ${u.ups.length ? `<ul class="files">${u.ups.map(f => `<li><span>${esc(f.name)}</span><span class="mute">${kb(f.size)}</span></li>`).join('')}</ul>` : ''}
-      <div class="row" style="margin-top:12px"><button class="btn ${u.k==='ok'?'sec':''} sm" data-a="upload" data-v="${nb.id}">${u.k==='ok'?'Weitere Unterlagen':'Unterlagen hochladen'}</button><button class="link" data-a="cancel" data-v="${nb.id}">Termin absagen</button></div>
-      </div></div>`;
-  } else { const f = firstFree(s.id);
-    appt = `<p class="mute" style="margin:0">Du hast gerade keinen Termin gebucht. ${f ? `Der früheste freie Termin ist am <b>${dShort(f.start)}, ${tm(f.start)} Uhr</b>.` : `Buchbar ab ${dShort(earliest(s.id))}.`}</p>`; }
-  const p = PHASES[s.phase];
-  const road = PHASES.map((x, i) => `<li class="${i<s.phase?'done':i===s.phase?'cur':''}"><i></i><button data-a="phaseinfo" data-v="${i}">${i+1}. ${x.t}</button></li>`).join('');
-  return sHero(s) + `<div class="wrap"><div class="grid">
-    <div class="stack">
-      <section class="card"><h2>Als Nächstes</h2><p class="lead">Das steht für dich gerade an.</p>${list}</section>
-      <section class="card"><div class="row" style="justify-content:space-between;margin-bottom:14px"><h2>Nächster Termin</h2>${nb?'<button class="link" data-a="go" data-v="termine">Alle Termine</button>':''}</div>${appt}</section>
-      <section class="card" id="phase"><h2>Phase ${s.phase+1}: ${p.t}</h2><p class="lead">${p.goal}</p>
-        ${p.items.map((t, k) => `<label class="check ${done.includes(k)?'on':''}"><input type="checkbox" data-chk="${k}" ${done.includes(k)?'checked':''}><span>${t}</span></label>`).join('')}
-        <p class="small mute" style="margin:12px 0 0">Die Checkliste ist nur für dich. Die nächste Phase schaltet deine Betreuung nach dem Termin frei.</p>
-        <div class="exhint"><div><b>Wie sieht ein gutes Ergebnis aus?</b><span>Beispiel, Tipps und Stolpersteine · typische Dauer ${HELP[s.phase].dur}</span></div><button class="btn sec sm" data-a="phaseinfo" data-v="${s.phase}">Ansehen</button></div>
-      </section>
-    </div>
-    <div class="stack">
-      <section class="card"><h2>Dein Fahrplan</h2><p class="lead">Klick auf eine Phase für Details.</p><ol class="road">${road}</ol></section>
-      <aside class="info"><h3>So läuft die Betreuung</h3><ul>
-        <li>Ein Termin alle ${S.rules.interval} Tage</li><li>Unterlagen bis ${S.rules.upload} Tage vorher hochladen</li><li>Buchen bis ${S.rules.lead} Stunden vorher</li></ul>
-        <button class="link" data-a="intro" style="margin-top:6px">Einführung noch mal ansehen</button></aside>
-    </div>
+      <b class="h">${tm(nb.start)} bis ${tm(addMin(nb.start, nb.dur))} Uhr</b>
+      <p class="small mute" style="margin:2px 0 8px">mit ${esc(sup(nb.sup).name)} · H 9152 oder Zoom</p>${badge(u.k, u.txt)}</div></div>
+      <div class="tfoot"><button class="link" data-a="go" data-v="termine">Alle Termine ›</button><button class="link mutel" data-a="cancel" data-v="${nb.id}">Absagen</button></div>`;
+  } else {
+    const f = firstFree(s.id);
+    appt = `<p class="big0">Kein Termin</p><p class="small mute" style="margin:0">${f ? `Frühester freier Slot: ${dShort(f.start)}, ${tm(f.start)} Uhr` : `Buchbar ab ${dShort(earliest(s.id))}`}</p>
+      <div class="tfoot"><button class="link" data-a="go" data-v="termine">Zu den Terminen ›</button></div>`;
+  }
+  const hroad = PHASES.map((x, i) => `<li class="${i<s.phase?'done':i===s.phase?'cur':''}"><button data-a="phaseinfo" data-v="${i}" aria-label="Phase ${i+1}: ${x.t}"><i>${i<s.phase?'<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>':i+1}</i><span>${x.t}</span></button></li>`).join('');
+  const pct = Math.round(done.length / p.items.length * 100);
+  return sHero(s) + `<div class="wrap"><div class="sd">
+    <section class="card focus span2">
+      <p class="tl0">Dein nächster Schritt</p>
+      <h2>${step.b}</h2><p class="fs">${step.s}</p>
+      <button class="btn big" data-a="${step.a}" data-v="${step.v}">${step.btn}</button>
+    </section>
+    <section class="card"><p class="tl0">Nächster Termin</p>${appt}</section>
+
+    <section class="card span3"><div class="row" style="justify-content:space-between"><p class="tl0" style="margin:0">Dein Fahrplan</p><span class="small mute">Klick auf eine Phase für Beispiele und Tipps</span></div>
+      <ol class="hroad">${hroad}</ol></section>
+
+    <section class="card" id="phase"><p class="tl0">Aktuelle Phase</p><h3 class="th">${p.t}</h3>
+      <div class="pbar"><i style="width:${pct}%"></i></div><p class="small mute" style="margin:6px 0 8px">${done.length} von ${p.items.length} Punkten erledigt</p>
+      ${p.items.map((t, k) => `<label class="check ${done.includes(k)?'on':''}"><input type="checkbox" data-chk="${k}" ${done.includes(k)?'checked':''}><span>${t}</span></label>`).join('')}
+      <div class="tfoot"><button class="link" data-a="phaseinfo" data-v="${s.phase}">Beispiel und Tipps ›</button></div></section>
+
+    <section class="card"><p class="tl0">Unterlagen</p><p class="big0">${docs.length} <span>${docs.length===1?'Datei':'Dateien'}</span></p>
+      ${docs.length ? `<ul class="files" style="margin:4px 0 0">${docs.slice(0,3).map(f => `<li><span>${esc(f.name)}</span><span class="mute">${dShort(f.at)}</span></li>`).join('')}</ul>` : '<p class="small mute" style="margin:0">Noch nichts hochgeladen.</p>'}
+      <div class="tfoot"><button class="link" data-a="go" data-v="unterlagen">Alle Unterlagen ›</button></div></section>
+
+    <section class="card"><p class="tl0">Hilfe</p>
+      <ul class="tips" style="padding-left:18px"><li>Ein Termin alle ${S.rules.interval} Tage</li><li>Buchen bis ${S.rules.lead} Stunden vorher</li><li>Unterlagen bis ${S.rules.upload} Tage vorher</li></ul>
+      <div class="tfoot col"><button class="link" data-a="faqphase" data-v="${s.phase}">${fq ? `${fq} ${fq===1?'Frage':'Fragen'} zu deiner Phase ›` : 'Fragen und Antworten ›'}</button><button class="link" data-a="intro">Einführung ansehen ›</button></div></section>
   </div></div>`;
 }
-
 function weekView(mode){
   const s = mode === 'student' ? stu(S.cur) : null;
   const supId = s ? s.sup : S.me;
