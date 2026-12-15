@@ -174,6 +174,26 @@ td b{color:var(--strong)}
 .mini i{display:block;height:100%;background:var(--red);border-radius:3px}
 td select{border:1px solid #c9c9c9;border-radius:4px;padding:6px 8px;background:#fff;min-height:38px;font-size:14px;margin-top:6px;max-width:100%}
 .kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.kpis.k4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:900px){.kpis.k4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi b small{font-size:18px;font-weight:600;color:var(--mute)}
+tr.clk{cursor:pointer}
+tr.clk:hover td,tr.clk:focus-visible td{background:#fdf6f6}
+tr.clk:hover .lk{text-decoration:underline}
+.lk{color:var(--red)}
+td.chev{color:var(--red);font-size:24px;font-weight:300;text-align:right;width:24px}
+.row>.btn,.files .link,.att .link{flex:none}
+.row>select.f{flex:1}
+.tl{display:flex;gap:18px;align-items:flex-start;padding:16px 0;border-top:1px solid var(--line)}
+.tl:first-of-type{border-top:0;padding-top:4px}
+.tl .h{color:var(--strong)}
+.quote{margin:8px 0 0;padding:8px 12px;background:var(--soft);border-radius:4px;font-size:15px}
+.quote::before{content:"Anliegen: ";font-weight:700;color:var(--ink)}
+.kick2{margin:0 0 8px;font-weight:600;color:var(--mute);font-size:15px}
+.rd{display:flex;justify-content:space-between;gap:10px;padding:8px 6px;color:var(--mute)}
+.road .done .rd{color:var(--ink)}
+.road .cur .rd{color:var(--strong);font-weight:700;background:#fdf1f2;border-radius:4px}
+.rd small{font-size:13px;font-weight:400;color:var(--mute);white-space:nowrap}
 .kpi{border:1px solid var(--line);border-radius:6px;padding:16px 18px}
 .kpi b{display:block;font-size:34px;font-weight:800;color:var(--strong);line-height:1.1}
 .kpi span{font-size:14px;color:var(--mute)}
@@ -246,13 +266,14 @@ const S = {
   rules:{interval:14, upload:3, lead:24, slot:45},
   sups:[{id:'w1', name:'Tim'},{id:'w2', name:'Felix'}],
   students:[
-    {id:'s1', code:'MA-26-014', kind:'Masterarbeit', topic:'Vertrauen in KI-Agenten beim Online-Shopping', sup:'w1', phase:2},
-    {id:'s2', code:'BA-26-031', kind:'Bachelorarbeit', topic:'Preisanker auf Sharing-Plattformen', sup:'w1', phase:1},
-    {id:'s3', code:'MA-26-009', kind:'Masterarbeit', topic:'Cognitive Forcing in KI-gestützten Entscheidungen', sup:'w1', phase:4},
-    {id:'s4', code:'BA-26-027', kind:'Bachelorarbeit', topic:'Bewertungssysteme und Anbieterverhalten', sup:'w2', phase:3},
-    {id:'s5', code:'MA-26-018', kind:'Masterarbeit', topic:'Delegation von Kaufentscheidungen an KI-Agenten', sup:'w2', phase:6}
+    {id:'s1', code:'MA-26-014', kind:'Masterarbeit', topic:'Vertrauen in KI-Agenten beim Online-Shopping', sup:'w1', phase:2, since:new Date(2026,9,20)},
+    {id:'s2', code:'BA-26-031', kind:'Bachelorarbeit', topic:'Preisanker auf Sharing-Plattformen', sup:'w1', phase:1, since:new Date(2026,10,16)},
+    {id:'s3', code:'MA-26-009', kind:'Masterarbeit', topic:'Cognitive Forcing in KI-gestützten Entscheidungen', sup:'w1', phase:4, since:new Date(2026,8,14)},
+    {id:'s4', code:'BA-26-027', kind:'Bachelorarbeit', topic:'Bewertungssysteme und Anbieterverhalten', sup:'w2', phase:3, since:new Date(2026,9,5)},
+    {id:'s5', code:'MA-26-018', kind:'Masterarbeit', topic:'Delegation von Kaufentscheidungen an KI-Agenten', sup:'w2', phase:6, since:new Date(2026,6,1)}
   ],
   checks:{s1:{2:[0]}, s2:{1:[0]}, s3:{4:[0,1]}},
+  hist:{},
   slots:[], uploads:[],
   faq:[
     {p:-1, q:'Wie oft kann ich einen Termin buchen?', a:'Ein Termin alle 14 Tage und immer nur ein offener Termin gleichzeitig. Wenn es dringend ist, sprich deine Betreuung direkt an.'},
@@ -268,22 +289,50 @@ const S = {
   ]
 };
 
-function mk(sup, y, m, d, times, by){
-  for(const t of times){ const [h, mi] = t.split(':').map(Number); S.slots.push({id:nid('x'), sup, start:new Date(y, m-1, d, h, mi), dur:45, by:by||null}); }
+function mk(sup, y, m, d, times){
+  for(const t of times){ const [h, mi] = t.split(':').map(Number); S.slots.push({id:nid('x'), sup, start:new Date(y, m-1, d, h, mi), dur:45, by:null}); }
 }
-mk('w1',2026,12,2,['10:00'],'s1'); mk('w1',2026,12,3,['14:00'],'s3');
+const D = str => { const [y, m, d] = str.split('-').map(Number); return new Date(y, m-1, d); };
+function bk(sup, sid, ds, t, phase, note, files, upAt){
+  const [h, mi] = t.split(':').map(Number), st = D(ds); st.setHours(h, mi);
+  const x = {id:nid('x'), sup, start:st, dur:45, by:sid, phase, note:note||''};
+  S.slots.push(x);
+  for(const [n, sz] of files||[]) S.uploads.push({id:nid('u'), slot:x.id, name:n, size:sz, at:upAt ? D(upAt) : addDays(D(ds), -3)});
+}
+/* freie Zeitfenster */
 mk('w1',2026,12,14,['15:00','15:45']); mk('w1',2026,12,16,['10:00','10:45','11:30']);
-mk('w1',2026,12,17,['14:00'],'s2'); mk('w1',2026,12,17,['14:45']); mk('w1',2026,12,18,['09:00','09:45']);
-mk('w1',2027,1,5,['10:00','10:45']); mk('w1',2027,1,7,['14:00'],'s3'); mk('w1',2027,1,7,['14:45']);
+mk('w1',2026,12,17,['14:45']); mk('w1',2026,12,18,['09:00','09:45']);
+mk('w1',2027,1,5,['10:00','10:45']); mk('w1',2027,1,7,['14:45']);
 mk('w1',2027,1,12,['10:00','10:45','11:30']); mk('w1',2027,1,14,['14:00','14:45']);
 mk('w1',2027,1,19,['10:00','10:45']); mk('w1',2027,1,21,['14:00','14:45']);
-mk('w2',2026,12,3,['09:00'],'s4'); mk('w2',2026,12,15,['13:00','13:45']); mk('w2',2026,12,18,['09:00','09:45']);
-mk('w2',2027,1,8,['09:00','09:45','10:30']); mk('w2',2027,1,12,['13:00'],'s5'); mk('w2',2027,1,15,['09:00','09:45']);
-const slotAt = (st, d) => S.slots.find(x => x.by === st && x.start.getTime() === d.getTime());
-S.uploads.push({id:nid('u'), slot:slotAt('s1', new Date(2026,11,2,10,0)).id, name:'Themenskizze_MA-26-014.pdf', size:182000, at:new Date(2026,10,27)});
-S.uploads.push({id:nid('u'), slot:slotAt('s3', new Date(2026,11,3,14,0)).id, name:'Experimentdesign_MA-26-009.pdf', size:265000, at:new Date(2026,10,29)});
-S.uploads.push({id:nid('u'), slot:slotAt('s3', new Date(2027,0,7,14,0)).id, name:'Expose_Entwurf_v2_MA-26-009.pdf', size:412000, at:new Date(2026,11,12)});
-S.uploads.push({id:nid('u'), slot:slotAt('s4', new Date(2026,11,3,9,0)).id, name:'Hypothesen_BA-26-027.docx', size:96000, at:new Date(2026,10,30)});
+mk('w2',2026,12,15,['13:00','13:45']); mk('w2',2026,12,18,['09:00','09:45']);
+mk('w2',2027,1,8,['09:00','09:45','10:30']); mk('w2',2027,1,15,['09:00','09:45']);
+/* gebuchte Termine mit Anliegen und Unterlagen */
+bk('w1','s1','2026-10-20','10:00',0,'Kennenlernen und erste Themenidee',[['Themenskizze_MA-26-014.pdf',182000]]);
+bk('w1','s1','2026-11-10','10:00',1,'Forschungsfrage schärfen',[['Forschungsfragen_v1_MA-26-014.pdf',121000]]);
+bk('w1','s1','2026-12-02','10:00',1,'Feedback zur finalen Forschungsfrage und erste Literatur',[['Forschungsfragen_v2_MA-26-014.pdf',134000],['Literaturliste_MA-26-014.xlsx',58000]]);
+bk('w1','s2','2026-11-16','14:00',0,'Erstgespräch',[['Themenskizze_BA-26-031.pdf',150000]]);
+bk('w1','s2','2026-12-01','14:00',1,'Welche Plattform eignet sich für das Experiment?',[['Forschungsfrage_BA-26-031.docx',64000]]);
+bk('w1','s2','2026-12-17','14:00',1,'Feedback zur Forschungsfrage');
+bk('w1','s3','2026-09-14','14:00',0,'Erstgespräch',[['Themenskizze_MA-26-009.pdf',140000]]);
+bk('w1','s3','2026-09-29','14:00',1,'',[['Forschungsfragen_MA-26-009.pdf',98000]]);
+bk('w1','s3','2026-10-15','14:00',2,'Konzeptmatrix durchgehen',[['Konzeptmatrix_MA-26-009.xlsx',77000]]);
+bk('w1','s3','2026-11-05','14:00',3,'Hypothesen H1 bis H4',[['Hypothesen_MA-26-009.pdf',112000]]);
+bk('w1','s3','2026-12-03','14:00',3,'Experimentdesign und Power-Analyse',[['Experimentdesign_MA-26-009.pdf',265000]]);
+bk('w1','s3','2027-01-07','14:00',4,'Feedback zum Exposé-Entwurf',[['Expose_Entwurf_v2_MA-26-009.pdf',412000]],'2026-12-12');
+bk('w2','s4','2026-10-05','09:00',0,'Erstgespräch',[['Themenskizze_BA-26-027.pdf',101000]]);
+bk('w2','s4','2026-10-22','09:00',1,'',[['Forschungsfrage_BA-26-027.pdf',72000]]);
+bk('w2','s4','2026-11-12','09:00',2,'Literatur',[['Literatur_BA-26-027.pdf',150000]]);
+bk('w2','s4','2026-12-03','09:00',2,'Hypothesen besprechen',[['Hypothesen_BA-26-027.docx',96000]]);
+bk('w2','s5','2026-07-01','13:00',0,'Erstgespräch',[['Themenskizze_MA-26-018.pdf',160000]]);
+bk('w2','s5','2026-09-25','13:00',4,'Freigabe Exposé',[['Expose_final_MA-26-018.pdf',480000]]);
+bk('w2','s5','2026-10-20','13:00',5,'Ergebnisse Pretest',[['Pretest-Bericht_MA-26-018.pdf',210000]]);
+bk('w2','s5','2026-11-24','13:00',6,'Zwischenstand Datenerhebung',[['Zwischenstand_MA-26-018.pdf',190000]]);
+bk('w2','s5','2027-01-12','13:00',6,'Erste Analyseergebnisse');
+/* Phasenverlauf */
+const HIST = {s1:['2026-10-20','2026-11-10','2026-12-02'], s2:['2026-11-16','2026-12-01'], s3:['2026-09-14','2026-09-29','2026-10-15','2026-11-05','2026-12-03'],
+  s4:['2026-10-05','2026-10-22','2026-11-12','2026-12-03'], s5:['2026-07-01','2026-07-20','2026-08-10','2026-09-02','2026-09-25','2026-10-20','2026-11-24']};
+for(const [k, arr] of Object.entries(HIST)) S.hist[k] = arr.map((d, i) => [i, D(d)]);
 
 const stu = id => S.students.find(s => s.id === id);
 const sup = id => S.sups.find(s => s.id === id);
@@ -335,7 +384,7 @@ function chrome(){
     : S.sups.map(s => `<option value="${s.id}" ${s.id===S.me?'selected':''}>${esc(s.name)}</option>`).join('');
   const nav = document.getElementById('nav');
   nav.hidden = S.screen === 'login';
-  document.getElementById('navin').innerHTML = NAV[S.role].map(([k,t]) => `<button data-a="go" data-v="${k}" ${S.page===k?'aria-current="page"':''}>${t}</button>`).join('')
+  document.getElementById('navin').innerHTML = NAV[S.role].map(([k,t]) => `<button data-a="go" data-v="${k}" ${(S.page==='arbeit'?'start':S.page)===k?'aria-current="page"':''}>${t}</button>`).join('')
     + `<button class="out" data-a="logout">Abmelden</button>`;
 }
 const ptitle = (a, b) => `<div class="ptitle"><h1>${a}</h1><p>${b}</p></div>`;
@@ -510,40 +559,91 @@ function wStart(){
   const att = [];
   for(const s of mine){
     const nb = nextBooking(s.id);
-    if(nb){ const u = upState(nb); if(u.k !== 'ok') att.push({o:u.k==='bad'?0:1, k:u.k, b:`${s.code}: Unterlagen fehlen`, t:`Termin ${dShort(nb.start)}, ${tm(nb.start)} Uhr · ${u.txt}`}); }
-    else { const l = lastBooking(s.id); att.push({o:2, k:'info', b:`${s.code}: kein Termin geplant`, t: l ? `Letzter Termin am ${dShort(l.start)}` : 'Noch nie einen Termin gebucht'}); }
+    if(nb){ const u = upState(nb); if(u.k !== 'ok') att.push({id:s.id, o:u.k==='bad'?0:1, k:u.k, b:`${s.code}: Unterlagen fehlen`, t:`Termin ${dShort(nb.start)}, ${tm(nb.start)} Uhr · ${u.txt}`}); }
+    else { const l = lastBooking(s.id); att.push({id:s.id, o:2, k:'info', b:`${s.code}: kein Termin geplant`, t: l ? `Letzter Termin am ${dShort(l.start)}` : 'Noch nie einen Termin gebucht'}); }
   }
   att.sort((a,b) => a.o - b.o);
   const agenda = S.slots.filter(x => x.sup === S.me && x.by && x.start > NOW).sort((a,b) => a.start - b.start).slice(0, 4).map(x => {
     const s = stu(x.by), u = upState(x);
     return `<div class="appt" style="padding:14px 0;border-top:1px solid var(--line)">${dateTile(x.start)}<div style="flex:1">
-      <b style="color:var(--strong)">${tm(x.start)} Uhr · ${esc(s.code)}</b>
+      <button class="link" style="padding:0;min-height:0;color:var(--strong)" data-a="open" data-v="${s.id}">${tm(x.start)} Uhr · ${esc(s.code)} ›</button>
       <p class="mute small">${esc(s.topic)} · Phase ${s.phase+1}</p>
       <div class="row" style="margin-top:6px">${badge(u.k, u.txt)}${u.ups.map(f => `<span class="small mute">${esc(f.name)}</span>`).join('')}</div></div></div>`;
   }).join('') || '<p class="mute">Keine Termine gebucht.</p>';
   const free = S.slots.filter(x => x.sup === S.me && !x.by && x.start > NOW).length;
   const rows = mine.map(s => {
     const nb = nextBooking(s.id), u = nb && upState(nb);
-    return `<tr><td><b>${esc(s.code)}</b><br><span class="small mute">${esc(s.kind)}</span></td>
+    return `<tr class="clk" data-a="open" data-v="${s.id}" tabindex="0" aria-label="Arbeit ${esc(s.code)} öffnen"><td><b class="lk">${esc(s.code)}</b><br><span class="small mute">${esc(s.kind)}</span></td>
       <td>${esc(s.topic)}</td>
-      <td><b>${s.phase+1}. ${PHASES[s.phase].t}</b><div class="mini"><i style="width:${Math.round((s.phase+.5)/PHASES.length*100)}%"></i></div>
-        <select data-ph="${s.id}" aria-label="Phase von ${esc(s.code)} ändern">${PHASES.map((p,i) => `<option value="${i}" ${i===s.phase?'selected':''}>${i===s.phase?'Phase ändern':`${i+1}. ${p.t}`}</option>`).join('')}</select></td>
+      <td><b>${s.phase+1}. ${PHASES[s.phase].t}</b><div class="mini"><i style="width:${Math.round((s.phase+.5)/PHASES.length*100)}%"></i></div></td>
       <td>${nb ? `${dShort(nb.start)}<br><span class="small mute">${tm(nb.start)} Uhr</span>` : '<span class="mute">kein Termin</span>'}</td>
-      <td>${nb ? badge(u.k, u.txt) : ''}</td></tr>`;
+      <td>${nb ? badge(u.k, u.txt) : ''}</td><td class="chev" aria-hidden="true">›</td></tr>`;
   }).join('');
   return wHero() + `<div class="wrap"><div class="grid">
     <div class="stack">
       <section class="card"><h2>Braucht deine Aufmerksamkeit</h2><p class="lead">${att.length ? 'Sortiert nach Dringlichkeit.' : ''}</p>
-        ${att.map(a => `<div class="att">${badge(a.k, a.k==='bad'?'Dringend':a.k==='warn'?'Bald fällig':'Hinweis')}<div class="t"><b>${a.b}</b><span>${a.t}</span></div></div>`).join('') || '<p class="mute">Alles im grünen Bereich.</p>'}
+        ${att.map(a => `<div class="att">${badge(a.k, a.k==='bad'?'Dringend':a.k==='warn'?'Bald fällig':'Hinweis')}<div class="t"><b>${a.b}</b><span>${a.t}</span></div><button class="link" data-a="open" data-v="${a.id}">Öffnen</button></div>`).join('') || '<p class="mute">Alles im grünen Bereich.</p>'}
       </section>
       <section class="card"><div class="row" style="justify-content:space-between"><h2>Betreute Arbeiten</h2><button class="btn sm" data-a="new">Arbeit anlegen</button></div>
-        <div style="margin-top:12px"><table class="stack2"><thead><tr><th>Kennung</th><th>Thema</th><th>Phase</th><th>Nächster Termin</th><th>Unterlagen</th></tr></thead><tbody>${rows}</tbody></table></div>
+        <div style="margin-top:12px"><table class="stack2"><thead><tr><th>Kennung</th><th>Thema</th><th>Phase</th><th>Nächster Termin</th><th>Unterlagen</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+        <p class="small mute" style="margin:12px 0 0">Klick auf eine Arbeit zeigt alle Termine, Phasen und Dokumente.</p>
       </section>
     </div>
     <div class="stack">
       <section class="card"><div class="row" style="justify-content:space-between"><h2>Nächste Termine</h2><button class="link" data-a="go" data-v="zeitfenster">Kalender</button></div>${agenda}</section>
       <section class="card"><h2>${free} freie Slots</h2><p class="lead">Freigegeben für deine Betreuten.</p><button class="btn sec" data-a="addslots">Zeitfenster freigeben</button></section>
     </div></div></div>`;
+}
+function wDetail(){
+  const s = stu(S.detail);
+  const all = mySlots(s.id), past = all.filter(x => x.start < NOW).reverse(), fut = all.filter(x => x.start >= NOW);
+  const done = (S.checks[s.id] || {})[s.phase] || [];
+  const hist = S.hist[s.id] || [];
+  const docs = S.uploads.filter(u => all.some(x => x.id === u.slot)).sort((a,b) => b.at - a.at);
+  const phaseSince = (hist.filter(h => h[0] === s.phase).at(-1) || [0, s.since])[1];
+  const daysIn = Math.round((NOW - phaseSince) / DAY);
+  const nb = fut[0];
+  const appt = x => {
+    const u = upState(x), p = x.start < NOW;
+    return `<div class="tl">${dateTile(x.start, p)}<div style="flex:1">
+      <div class="row" style="justify-content:space-between"><b class="h">${dShort(x.start)}${x.start.getFullYear()} · ${tm(x.start)} Uhr</b>${p ? badge('neutral','Stattgefunden') : badge(u.k, u.txt)}</div>
+      ${x.phase != null ? `<p class="small mute" style="margin:2px 0 0">In Phase ${x.phase+1}: ${PHASES[x.phase].t}</p>` : ''}
+      ${x.note ? `<p class="quote">${esc(x.note)}</p>` : ''}
+      ${u.ups.length ? `<ul class="files">${u.ups.map(f => `<li><span>${esc(f.name)}</span><button class="link" data-a="dl" data-v="${esc(f.name)}">Öffnen</button></li>`).join('')}</ul>` : (p ? '<p class="small mute" style="margin:8px 0 0">Keine Unterlagen</p>' : '')}
+    </div></div>`;
+  };
+  const road = PHASES.map((x, i) => {
+    const h = hist.filter(e => e[0] === i).at(-1);
+    return `<li class="${i<s.phase?'done':i===s.phase?'cur':''}"><i></i><div class="rd"><span>${i+1}. ${x.t}</span>${h ? `<small>${i===s.phase?'seit ':''}${pad(h[1].getDate())}.${pad(h[1].getMonth()+1)}.</small>` : ''}</div></li>`;
+  }).join('');
+  return `<div class="wrap">
+    <button class="link" data-a="go" data-v="start" style="margin-top:18px">‹ Zurück zur Übersicht</button>
+    <div class="ptitle" style="margin-top:6px"><p class="kick2">${esc(s.kind)} · ${esc(s.code)} · betreut seit ${dLong(s.since).slice(4)}</p><h1>${esc(s.topic)}</h1></div>
+    <div class="kpis k4" style="margin-bottom:24px">
+      <div class="kpi"><b>${s.phase+1}<small> / ${PHASES.length}</small></b><span>${PHASES[s.phase].t} · seit ${daysIn} Tagen</span></div>
+      <div class="kpi"><b>${past.length}</b><span>Termine bisher</span></div>
+      <div class="kpi"><b>${nb ? `${pad(nb.start.getDate())}.${pad(nb.start.getMonth()+1)}.` : 'keiner'}</b><span>${nb ? `Nächster Termin, ${tm(nb.start)} Uhr` : 'Kein Termin geplant'}</span></div>
+      <div class="kpi"><b>${docs.length}</b><span>Dokumente</span></div>
+    </div>
+    <div class="grid">
+      <div class="stack">
+        ${fut.length ? `<section class="card"><h2>Kommender Termin</h2><p class="lead">Mit Anliegen der*des Studierenden.</p>${fut.map(appt).join('')}</section>` : ''}
+        <section class="card"><h2>Bisherige Termine</h2><p class="lead">Neueste zuerst.</p>${past.map(appt).join('') || '<p class="mute">Noch keine Termine.</p>'}</section>
+      </div>
+      <div class="stack">
+        <section class="card"><h2>Phase</h2><p class="lead">Selbsteinschätzung: ${done.length} von ${PHASES[s.phase].items.length} Punkten erledigt.</p>
+          <ol class="road">${road}</ol>
+          <label class="f" for="phsel">Phase ändern</label>
+          <div class="row" style="flex-wrap:nowrap"><select class="f" id="phsel">${PHASES.map((p,i) => `<option value="${i}" ${i===s.phase?'selected':''}>${i+1}. ${p.t}</option>`).join('')}</select>
+          <button class="btn sm" data-a="setphase" data-v="${s.id}">Speichern</button></div>
+          <p class="small mute" style="margin:8px 0 0">Die*der Studierende sieht die neue Phase sofort.</p>
+        </section>
+        <section class="card"><h2>Alle Dokumente</h2><p class="lead">${docs.length} Dateien, neueste zuerst.</p>
+          <ul class="files" style="margin:0">${docs.map(f => { const x = S.slots.find(y => y.id === f.slot);
+            return `<li><span>${esc(f.name)}<br><span class="small mute">Für Termin am ${dShort(x.start)} · ${kb(f.size)}</span></span><button class="link" data-a="dl" data-v="${esc(f.name)}">Öffnen</button></li>`; }).join('') || '<li class="mute">Noch keine Dokumente.</li>'}</ul>
+        </section>
+      </div>
+    </div></div>`;
 }
 function wZeitfenster(){
   return `<div class="wrap">${ptitle('Zeitfenster','Hier legst du fest, wann Studierende buchen können')}
@@ -661,7 +761,7 @@ function render(){
   chrome();
   const V = S.screen === 'login' ? loginView : S.role === 'student'
     ? ({start:sStart, termine:sTermine, unterlagen:sUnterlagen, faq:sFaq})[S.page]
-    : ({start:wStart, zeitfenster:wZeitfenster, faq:wFaq, regeln:wRegeln})[S.page];
+    : ({start:wStart, arbeit:wDetail, zeitfenster:wZeitfenster, faq:wFaq, regeln:wRegeln})[S.page];
   document.getElementById('app').innerHTML = V();
   const md = document.getElementById('modal');
   md.innerHTML = modalView();
@@ -683,12 +783,20 @@ document.addEventListener('click', e => {
   else if(a === 'faqphase'){ S.page = 'faq'; S.faqP = String(v); S.faqQ = ''; window.scrollTo(0, 0); }
   else if(a === 'faqp'){ S.faqP = v; }
   else if(a === 'phaseinfo'){ S.modal = {k:'phase', i:+v}; }
+  else if(a === 'open'){ S.page = 'arbeit'; S.detail = v; S.modal = null; window.scrollTo(0, 0); }
+  else if(a === 'dl'){ toast(`${v} würde jetzt geöffnet (im Mockup nicht verfügbar).`); return; }
+  else if(a === 'setphase'){
+    const s = stu(v), np = +document.getElementById('phsel').value;
+    if(np === s.phase){ toast('Phase ist unverändert.'); return; }
+    s.phase = np; (S.hist[s.id] ??= []).push([np, NOW]);
+    toast(`${s.code} ist jetzt in Phase ${np+1}: ${PHASES[np].t}.`);
+  }
   else if(a === 'intro'){ S.modal = {k:'intro', step:0}; }
   else if(a === 'istep'){ S.modal.step = Math.max(0, Math.min(INTRO.length - 1, S.modal.step + +v)); }
   else if(a === 'wk'){ S.wk = +v === 0 ? monday(NOW) : addDays(S.wk, 7 * +v); }
   else if(a === 'week'){ S.wk = new Date(+v); }
   else if(a === 'book'){ S.modal = {k:'book', v}; }
-  else if(a === 'confirm'){ S.slots.find(s => s.id === v).by = S.cur; S.modal = {k:'upload', v}; toast('Termin gebucht. Du kannst jetzt schon Unterlagen hochladen.'); }
+  else if(a === 'confirm'){ const x = S.slots.find(s => s.id === v); x.by = S.cur; x.phase = stu(S.cur).phase; x.note = (document.getElementById('bn')?.value || '').trim(); S.modal = {k:'upload', v}; toast('Termin gebucht. Du kannst jetzt schon Unterlagen hochladen.'); }
   else if(a === 'upload'){ S.modal = {k:'upload', v}; }
   else if(a === 'cancel'){ S.modal = {k:'cancel', v}; }
   else if(a === 'docancel'){ S.slots.find(s => s.id === v).by = null; S.uploads = S.uploads.filter(u => u.slot !== v); S.modal = null; toast('Termin abgesagt. Der Slot ist wieder frei.'); }
@@ -769,7 +877,10 @@ document.addEventListener('submit', e => {
   e.preventDefault(); z.classList.toggle('over', ev === 'dragover');
   if(ev === 'drop' && e.dataTransfer.files.length) addFiles(z.dataset.drop, [...e.dataTransfer.files]);
 }));
-document.addEventListener('keydown', e => { if(e.key === 'Escape' && S.modal){ S.modal = null; render(); } });
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape' && S.modal){ S.modal = null; render(); }
+  if(e.key === 'Enter' && e.target.matches?.('tr[data-a=open]')){ S.page = 'arbeit'; S.detail = e.target.dataset.v; render(); window.scrollTo(0, 0); }
+});
 
 render();
 }
