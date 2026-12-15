@@ -192,6 +192,34 @@ td.chev{color:var(--red);font-size:24px;font-weight:300;text-align:right;width:2
 .exhint{display:flex;gap:14px;align-items:center;justify-content:space-between;background:var(--soft);border-radius:6px;padding:14px 16px;margin-top:16px;flex-wrap:wrap}
 .exhint b{display:block;color:var(--strong)}.exhint span{font-size:14px;color:var(--mute)}
 #modal .card.wide{max-width:680px}
+.dhead{display:flex;justify-content:space-between;align-items:flex-end;margin:28px 0 20px}
+.dhead h1{color:var(--red);font-size:clamp(26px,3.2vw,34px)}
+.dhead p{margin:4px 0 0;font-size:17px}.need{color:var(--red)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.tile{display:flex;flex-direction:column;gap:12px;text-align:left;background:#fff;border:1px solid var(--line);border-top:4px solid #b2b2b2;border-radius:6px;padding:16px 18px;color:var(--ink);transition:box-shadow .15s,border-color .15s}
+.tile:hover{box-shadow:0 6px 20px rgba(0,0,0,.08);border-color:#cfcfcf}
+.tile.t-bad{border-top-color:var(--red)}.tile.t-warn{border-top-color:var(--orange)}.tile.t-ok{border-top-color:var(--green)}.tile.t-info{border-top-color:var(--blue)}
+.tt{display:flex;justify-content:space-between;font-size:14px;color:var(--mute)}.tt b{color:var(--strong)}
+.chv{color:var(--red);font-size:22px;line-height:1}
+.tile h3{font-size:17px;line-height:1.3;min-height:2.6em}
+.tph span,.tmeta span{display:block;font-size:13px}
+.tph b,.tmeta b{color:var(--strong);font-size:15px}
+.mini.wide{width:100%}
+.tneed{margin-top:auto;padding-top:10px;border-top:1px solid var(--line)}
+.tneed .badge{white-space:normal}
+.tnew{align-items:center;justify-content:center;border:2px dashed #cfcfcf;border-top:2px dashed #cfcfcf;color:var(--mute);font-weight:700;min-height:220px}
+.tnew span{font-size:34px;font-weight:300;color:var(--red);line-height:1}
+.tnew:hover{border-color:var(--red);color:var(--red)}
+.ctrl{background:var(--soft);border-radius:6px;padding:16px}
+.ctrlh{font-size:13px;font-weight:800;color:var(--mute);margin:2px 4px 10px}
+.cbox{background:#fff;border-radius:6px;padding:16px 18px}
+.cbox+.cbox{margin-top:12px}
+.cbox h2{font-size:18px}
+.ag{display:flex;gap:14px;width:100%;border:0;border-top:1px solid var(--line);background:none;padding:12px 0;color:var(--ink)}
+.ag:first-of-type{border-top:0}
+.ag b{display:block;color:var(--strong)}.ag span.small{display:block}
+.ag:hover b{color:var(--red)}
+.ag .date{width:58px}.ag .date b{font-size:22px}
 .tl{display:flex;gap:18px;align-items:flex-start;padding:16px 0;border-top:1px solid var(--line)}
 .tl:first-of-type{border-top:0;padding-top:4px}
 .tl .h{color:var(--strong)}
@@ -563,45 +591,57 @@ function wHero(){
     <h1>Guten Morgen, ${esc(sup(S.me).name.split(' ')[0])}</h1>
     <p class="sub">${mine.length} betreute Arbeiten · ${wk} ${wk===1?'Termin':'Termine'} diese Woche</p></div></div></section>`;
 }
-function wStart(){
-  const mine = S.students.filter(s => s.sup === S.me);
-  const att = [];
-  for(const s of mine){
-    const nb = nextBooking(s.id);
-    if(nb){ const u = upState(nb); if(u.k !== 'ok') att.push({id:s.id, o:u.k==='bad'?0:1, k:u.k, b:`${s.code}: Unterlagen fehlen`, t:`Termin ${dShort(nb.start)}, ${tm(nb.start)} Uhr · ${u.txt}`}); }
-    else { const l = lastBooking(s.id); att.push({id:s.id, o:2, k:'info', b:`${s.code}: kein Termin geplant`, t: l ? `Letzter Termin am ${dShort(l.start)}` : 'Noch nie einen Termin gebucht'}); }
+function status(s){
+  const nb = nextBooking(s.id);
+  if(nb){
+    const u = upState(nb);
+    if(u.k === 'bad') return {o:0, k:'bad', t:'Unterlagen fehlen, Frist verpasst', nb};
+    if(u.k === 'warn') return {o:1, k:'warn', t:`Unterlagen fehlen · ${u.txt}`, nb};
+    return {o:3, k:'ok', t:'Alles vorbereitet', nb};
   }
-  att.sort((a,b) => a.o - b.o);
-  const agenda = S.slots.filter(x => x.sup === S.me && x.by && x.start > NOW).sort((a,b) => a.start - b.start).slice(0, 4).map(x => {
+  const l = lastBooking(s.id), d = l ? Math.round((NOW - l.start) / DAY) : null;
+  if(d === null || d > 21) return {o:1, k:'warn', t: d === null ? 'Noch nie einen Termin gebucht' : `Seit ${d} Tagen kein Termin`, nb:null};
+  return {o:2, k:'info', t:'Kein Termin geplant', nb:null};
+}
+function wStart(){
+  const mine = S.students.filter(s => s.sup === S.me).map(s => ({s, st:status(s)})).sort((a,b) => a.st.o - b.st.o);
+  const need = mine.filter(m => m.st.o < 2).length;
+  const tiles = mine.map(({s, st}) => {
+    const pct = Math.round((s.phase+.5)/PHASES.length*100);
+    return `<button class="tile t-${st.k}" data-a="open" data-v="${s.id}">
+      <div class="tt"><span><b>${esc(s.code)}</b> · ${esc(s.kind)}</span><span class="chv">›</span></div>
+      <h3>${esc(s.topic)}</h3>
+      <div class="tph"><span>Phase ${s.phase+1} von ${PHASES.length}</span><b>${PHASES[s.phase].t}</b><div class="mini wide"><i style="width:${pct}%"></i></div></div>
+      <div class="tmeta"><span class="mute">Nächster Termin</span><b>${st.nb ? `${dShort(st.nb.start)}, ${tm(st.nb.start)} Uhr` : 'keiner'}</b></div>
+      <div class="tneed">${badge(st.k, st.t)}</div>
+    </button>`;
+  }).join('') + `<button class="tile tnew" data-a="new"><span>+</span>Arbeit anlegen</button>`;
+  const agenda = S.slots.filter(x => x.sup === S.me && x.by && x.start > NOW).sort((a,b) => a.start - b.start).slice(0, 5).map(x => {
     const s = stu(x.by), u = upState(x);
-    return `<div class="appt" style="padding:14px 0;border-top:1px solid var(--line)">${dateTile(x.start)}<div style="flex:1">
-      <button class="link" style="padding:0;min-height:0;color:var(--strong)" data-a="open" data-v="${s.id}">${tm(x.start)} Uhr · ${esc(s.code)} ›</button>
-      <p class="mute small">${esc(s.topic)} · Phase ${s.phase+1}</p>
-      <div class="row" style="margin-top:6px">${badge(u.k, u.txt)}${u.ups.map(f => `<span class="small mute">${esc(f.name)}</span>`).join('')}</div></div></div>`;
+    return `<button class="ag" data-a="open" data-v="${s.id}">${dateTile(x.start)}<div style="flex:1;text-align:left">
+      <b>${tm(x.start)} Uhr · ${esc(s.code)}</b><span class="small mute">${x.note ? esc(x.note) : esc(s.topic)}</span>
+      <div style="margin-top:6px">${badge(u.k, u.txt)}</div></div></button>`;
   }).join('') || '<p class="mute">Keine Termine gebucht.</p>';
-  const free = S.slots.filter(x => x.sup === S.me && !x.by && x.start > NOW).length;
-  const rows = mine.map(s => {
-    const nb = nextBooking(s.id), u = nb && upState(nb);
-    return `<tr class="clk" data-a="open" data-v="${s.id}" tabindex="0" aria-label="Arbeit ${esc(s.code)} öffnen"><td><b class="lk">${esc(s.code)}</b><br><span class="small mute">${esc(s.kind)}</span></td>
-      <td>${esc(s.topic)}</td>
-      <td><b>${s.phase+1}. ${PHASES[s.phase].t}</b><div class="mini"><i style="width:${Math.round((s.phase+.5)/PHASES.length*100)}%"></i></div></td>
-      <td>${nb ? `${dShort(nb.start)}<br><span class="small mute">${tm(nb.start)} Uhr</span>` : '<span class="mute">kein Termin</span>'}</td>
-      <td>${nb ? badge(u.k, u.txt) : ''}</td><td class="chev" aria-hidden="true">›</td></tr>`;
-  }).join('');
-  return wHero() + `<div class="wrap"><div class="grid">
-    <div class="stack">
-      <section class="card"><h2>Braucht deine Aufmerksamkeit</h2><p class="lead">${att.length ? 'Sortiert nach Dringlichkeit.' : ''}</p>
-        ${att.map(a => `<div class="att">${badge(a.k, a.k==='bad'?'Dringend':a.k==='warn'?'Bald fällig':'Hinweis')}<div class="t"><b>${a.b}</b><span>${a.t}</span></div><button class="link" data-a="open" data-v="${a.id}">Öffnen</button></div>`).join('') || '<p class="mute">Alles im grünen Bereich.</p>'}
-      </section>
-      <section class="card"><div class="row" style="justify-content:space-between"><h2>Betreute Arbeiten</h2><button class="btn sm" data-a="new">Arbeit anlegen</button></div>
-        <div style="margin-top:12px"><table class="stack2"><thead><tr><th>Kennung</th><th>Thema</th><th>Phase</th><th>Nächster Termin</th><th>Unterlagen</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
-        <p class="small mute" style="margin:12px 0 0">Klick auf eine Arbeit zeigt alle Termine, Phasen und Dokumente.</p>
-      </section>
-    </div>
-    <div class="stack">
-      <section class="card"><div class="row" style="justify-content:space-between"><h2>Nächste Termine</h2><button class="link" data-a="go" data-v="zeitfenster">Kalender</button></div>${agenda}</section>
-      <section class="card"><h2>${free} freie Slots</h2><p class="lead">Freigegeben für deine Betreuten.</p><button class="btn sec" data-a="addslots">Zeitfenster freigeben</button></section>
-    </div></div></div>`;
+  const free = S.slots.filter(x => x.sup === S.me && !x.by && x.start > NOW);
+  const nextFree = free.sort((a,b) => a.start - b.start)[0];
+  return `<div class="wrap dash">
+    <div class="dhead"><div><h1>Guten Morgen, ${esc(sup(S.me).name)}</h1>
+      <p>${mine.length} betreute Arbeiten · ${need ? `<b class="need">${need} mit Handlungsbedarf</b>` : 'kein Handlungsbedarf'}</p></div></div>
+    <div class="grid">
+      <section><div class="tiles">${tiles}</div></section>
+      <aside class="ctrl">
+        <div class="ctrlh">Kontrollzentrale</div>
+        <div class="cbox"><div class="row" style="justify-content:space-between"><h2>Nächste Termine</h2><button class="link" data-a="go" data-v="zeitfenster">Kalender ›</button></div>${agenda}</div>
+        <div class="cbox"><h2>Zeitfenster freigeben</h2>
+          <p class="lead" style="margin-bottom:4px">${free.length} freie Slots${nextFree ? `, nächster ${dShort(nextFree.start)} ${tm(nextFree.start)}` : ''}</p>
+          <form data-f="slots" data-stay="1">
+            <label class="f" for="sd">Datum</label><input type="date" id="sd" value="2027-01-26" required>
+            <div class="two"><div><label class="f" for="sf">Von</label><input type="time" id="sf" value="10:00" required></div><div><label class="f" for="st">Bis</label><input type="time" id="st" value="12:15" required></div></div>
+            <label class="check" style="border:0;margin-top:6px"><input type="checkbox" id="sr"><span>4 Wochen wöchentlich wiederholen</span></label>
+            <button class="btn" type="submit" style="width:100%;margin-top:6px">Slots à ${S.rules.slot} Min. freigeben</button>
+          </form></div>
+      </aside>
+    </div></div>`;
 }
 function wDetail(){
   const s = stu(S.detail);
@@ -894,7 +934,7 @@ document.addEventListener('submit', e => {
         c = addMin(c, S.rules.slot);
       }
     }
-    S.modal = null; S.page = 'zeitfenster'; S.wk = monday(new Date(y, m-1, d));
+    S.modal = null; if(!e.target.dataset.stay){ S.page = 'zeitfenster'; S.wk = monday(new Date(y, m-1, d)); }
     toast(n ? `${n} Slots freigegeben.` : 'Keine neuen Slots: Zeitraum zu kurz oder schon vorhanden.');
   }
   else if(f === 'faq'){
