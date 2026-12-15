@@ -297,6 +297,10 @@ td.chev{color:var(--red);font-size:24px;font-weight:300;text-align:right;width:2
 .hroad .cur i{background:#fff;border:3px solid var(--red);color:var(--red);box-shadow:0 0 0 5px #fbe0e3}
 .hroad .cur button{color:var(--strong);font-weight:700}
 .hero.sm{padding:22px 0 calc(26px + 3.5vw)}
+.slotstat{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.slotstat div{background:var(--soft);border-radius:6px;padding:10px 12px}
+.slotstat b{display:block;font-size:26px;font-weight:800;color:var(--strong);line-height:1.1}
+.slotstat span{font-size:13px;color:var(--mute)}
 .tl{display:flex;gap:18px;align-items:flex-start;padding:16px 0;border-top:1px solid var(--line)}
 .tl:first-of-type{border-top:0;padding-top:4px}
 .tl .h{color:var(--strong)}
@@ -718,16 +722,12 @@ function wStart(){
     <div class="grid">
       <section><div class="tiles">${tiles}</div></section>
       <aside class="ctrl">
-        <div class="cbox"><div class="row" style="justify-content:space-between"><h2>Nächste Termine</h2><button class="link" data-a="go" data-v="zeitfenster">Zum Kalender ›</button></div>${agenda}</div>
-        <div class="cbox"><h2>Zeitfenster freigeben</h2>
-          <p class="lead" style="margin-bottom:4px">${free.length} freie Slots${nextFree ? `, nächster ${dShort(nextFree.start)}, ${tm(nextFree.start)} Uhr` : ''}</p>
-          <form data-f="slots" data-stay="1">
-            <label class="f" for="sd">Datum</label><input type="date" id="sd" value="2027-01-26" required>
-            <div class="two"><div><label class="f" for="sf">Von</label><input type="time" id="sf" value="10:00" step="900" required></div><div><label class="f" for="st">Bis</label><input type="time" id="st" value="12:15" step="900" required></div></div>
-            <p class="fprev" id="sprev" aria-live="polite"></p>
-            <label class="check" style="border:0;margin-top:6px"><input type="checkbox" id="sr"><span>4 Wochen lang wöchentlich wiederholen</span></label>
-            <button class="btn" type="submit" id="sgo" style="width:100%;margin-top:6px">Slots freigeben</button>
-          </form></div>
+        <div class="cbox"><h2>Nächste Termine</h2>${agenda}</div>
+        <div class="cbox"><h2>Zeitfenster</h2>
+          <div class="slotstat"><div><b>${free.length}</b><span>frei ausgeschrieben</span></div><div><b>${S.slots.filter(x => x.sup === S.me && x.by && x.start > NOW).length}</b><span>gebucht</span></div></div>
+          <p class="small mute" style="margin:0 0 12px">${nextFree ? `Nächster freier Slot: ${dShort(nextFree.start)}, ${tm(nextFree.start)} Uhr` : 'Keine freien Slots. Studierende können gerade nichts buchen.'}</p>
+          <button class="btn" data-a="go" data-v="zeitfenster" style="width:100%">Im Kalender verwalten ›</button>
+        </div>
       </aside>
     </div></div>`;
 }
