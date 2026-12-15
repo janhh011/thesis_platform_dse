@@ -101,7 +101,8 @@ main{padding:8px 0 70px}
 .todo .txt{flex:1}
 .todo .txt b{display:block;color:var(--strong);font-size:17px}
 .todo .txt span{color:var(--mute);font-size:15px}
-@media(max-width:560px){.todo{flex-wrap:wrap}.todo .btn{width:100%}}
+@media(max-width:560px){.todo{flex-wrap:wrap}.todo .txt{flex:1 1 calc(100% - 50px)}.todo.hot .btn{width:100%}.todo:not(.hot) .btn{margin-left:50px}}
+@media(max-width:600px){.card .chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;margin-inline:-4px;padding-inline:4px}.chip{flex:none}}
 .appt{display:flex;gap:18px;align-items:flex-start}
 .date{flex:none;width:72px;border:1px solid var(--line);border-radius:6px;text-align:center;overflow:hidden}
 .date small{display:block;background:var(--red);color:#fff;font-size:13px;font-weight:700;padding:2px 0}
@@ -150,6 +151,13 @@ main{padding:8px 0 70px}
 .s.mine{background:var(--red);color:#fff}
 .s.taken{background:var(--soft);border:1px solid var(--line);color:var(--ink);font-weight:600;cursor:default}
 .s small{display:block;font-weight:400;font-size:13px}
+.s:disabled small{font-size:12px;color:#8a8a8a}
+.ferr{color:var(--red);font-size:14px;font-weight:600;margin:8px 0 0}
+.fprev{font-size:14px;color:var(--mute);margin:8px 0 0}
+.okbar{display:flex;gap:10px;align-items:center;background:#e9f8e7;color:#2b7a24;border-radius:6px;padding:10px 14px;font-weight:700;margin:0 0 14px;font-size:15px}
+.okbar::before{content:"\2713";font-size:18px}
+.btn:disabled{background:#d6d6d6;color:#6f6f6f;cursor:not-allowed}
+.subh{font-size:14px;font-weight:700;color:var(--mute);margin:16px 0 0}
 .empty{grid-column:1/-1;padding:30px;text-align:center;color:var(--mute)}
 @media(max-width:700px){.cal{grid-template-columns:minmax(0,1fr)}.cal .col{border-left:0;border-top:1px solid var(--line);min-height:0}.cal .col:first-child{border-top:0}.cal .sl{flex-direction:row;flex-wrap:wrap}}
 .note{border-left:4px solid var(--blue);background:#eef7fc;padding:12px 16px;border-radius:0 6px 6px 0;margin-bottom:16px;font-size:15px}
@@ -211,6 +219,7 @@ td.chev{color:var(--red);font-size:24px;font-weight:300;text-align:right;width:2
 .tnew{align-items:center;justify-content:center;border:2px dashed #cfcfcf;border-top:2px dashed #cfcfcf;color:var(--mute);font-weight:700;min-height:220px}
 .tnew span{font-size:34px;font-weight:300;color:var(--red);line-height:1}
 .tnew:hover{border-color:var(--red);color:var(--red)}
+@media(max-width:600px){.tnew{min-height:72px;flex-direction:row;gap:10px}}
 .ctrl{background:var(--soft);border-radius:6px;padding:16px}
 .ctrlh{font-size:13px;font-weight:800;color:var(--mute);margin:2px 4px 10px}
 .cbox{background:#fff;border-radius:6px;padding:16px 18px}
@@ -244,7 +253,8 @@ td.chev{color:var(--red);font-size:24px;font-weight:300;text-align:right;width:2
 .gaxis span:first-child{display:none}
 .gcol{position:relative;border-left:1px solid var(--line);background:repeating-linear-gradient(to bottom,transparent 0 47px,var(--line) 47px 48px);cursor:crosshair;touch-action:none}
 .ev{position:absolute;left:3px;right:6px;border-radius:4px;padding:3px 7px;font-size:12px;line-height:1.3;text-align:left;overflow:hidden;border:0;cursor:pointer}
-.ev b{display:block;font-size:13px}.ev span{display:block}
+.ev b{display:block;font-size:13px}.ev span{display:block}.ev .to{display:inline}
+@media(max-width:600px){.ghead,.gbody{grid-template-columns:40px repeat(5,minmax(0,1fr));min-width:0}.gcol{touch-action:pan-y}.ev{left:2px;right:2px;padding:2px 4px;font-size:11px}.ev .to{display:none}.gday b{width:32px;height:32px;font-size:17px}.gaxis span{right:4px;font-size:11px}.gtool h2{font-size:19px}.gright{margin-left:0}}
 .ev.free{background:#fdecee;color:var(--red);border-left:3px solid var(--red)}
 .ev.free:hover{background:#f9d9dc}
 .ev.booked{background:var(--red);color:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2)}
@@ -415,7 +425,7 @@ function upState(sl){
   const ups = S.uploads.filter(u => u.slot === sl.id), dl = deadline(sl);
   if(ups.length) return {k:'ok', txt:'Unterlagen da', ups, dl};
   if(sl.start < NOW) return {k:'neutral', txt:'Keine Unterlagen', ups, dl};
-  if(NOW > dl) return {k:'bad', txt:'Frist verpasst', ups, dl};
+  if(NOW > dl) return sl.bookedAt && sl.bookedAt > dl ? {k:'warn', txt:'Kurzfristig gebucht: bitte bald hochladen', ups, dl, late:true} : {k:'bad', txt:'Frist verpasst', ups, dl};
   const days = Math.round((new Date(dl.getFullYear(), dl.getMonth(), dl.getDate()) - new Date(NOW.getFullYear(), NOW.getMonth(), NOW.getDate())) / DAY);
   if(days === 0) return {k:'warn', txt:'Frist endet heute', ups, dl};
   return {k:'warn', txt:`Noch ${days} ${days===1?'Tag':'Tage'} bis zur Frist`, ups, dl};
@@ -457,6 +467,8 @@ function chrome(){
   nav.hidden = S.screen === 'login';
   document.getElementById('navin').innerHTML = NAV[S.role].map(([k,t]) => `<button data-a="go" data-v="${k}" ${(S.page==='arbeit'?'start':S.page)===k?'aria-current="page"':''}>${t}</button>`).join('')
     + `<button class="out" data-a="logout">Abmelden</button>`;
+  const ni = document.getElementById('navin'), cur = ni.querySelector('[aria-current]');
+  if(cur && ni.scrollWidth > ni.clientWidth) ni.scrollLeft = Math.max(0, cur.offsetLeft - 16);
 }
 const ptitle = (a, b) => `<div class="ptitle"><h1>${a}</h1><p>${b}</p></div>`;
 
@@ -489,7 +501,7 @@ function todos(s){
   const t = [], nb = nextBooking(s.id);
   if(nb){
     const u = upState(nb);
-    if(u.k !== 'ok') t.push({hot:true, b:'Unterlagen hochladen', s:`Für deinen Termin am ${dShort(nb.start)} · Frist ${dShort(u.dl)}, 23:59 Uhr`, btn:'Hochladen', a:'upload', v:nb.id});
+    if(u.k !== 'ok') t.push({hot:true, b:'Unterlagen hochladen', s:`Für deinen Termin am ${dShort(nb.start)} · ${u.late ? 'bitte so bald wie möglich' : `Frist ${dShort(u.dl)}, 23:59 Uhr`}`, btn:'Hochladen', a:'upload', v:nb.id});
   } else {
     const f = firstFree(s.id);
     t.push({hot:true, b:'Nächsten Termin buchen', s: f ? `Frühester freier Termin: ${dShort(f.start)}, ${tm(f.start)} Uhr` : `Buchbar ab ${dShort(earliest(s.id))}`, btn:'Termin wählen', a:'go', v:'termine'});
@@ -514,8 +526,10 @@ function sStart(){
       <p class="mute">Mit ${esc(sup(nb.sup).name)} · Raum H 9152 oder per Zoom</p>
       <div class="row" style="margin-top:10px">${badge(u.k, u.txt)}</div>
       ${u.ups.length ? `<ul class="files">${u.ups.map(f => `<li><span>${esc(f.name)}</span><span class="mute">${kb(f.size)}</span></li>`).join('')}</ul>` : ''}
+      <div class="row" style="margin-top:12px"><button class="btn ${u.k==='ok'?'sec':''} sm" data-a="upload" data-v="${nb.id}">${u.k==='ok'?'Weitere Unterlagen':'Unterlagen hochladen'}</button><button class="link" data-a="cancel" data-v="${nb.id}">Termin absagen</button></div>
       </div></div>`;
-  } else appt = `<p class="mute" style="margin:0">Du hast gerade keinen Termin gebucht.</p>`;
+  } else { const f = firstFree(s.id);
+    appt = `<p class="mute" style="margin:0">Du hast gerade keinen Termin gebucht. ${f ? `Der früheste freie Termin ist am <b>${dShort(f.start)}, ${tm(f.start)} Uhr</b>.` : `Buchbar ab ${dShort(earliest(s.id))}.`}</p>`; }
   const p = PHASES[s.phase];
   const road = PHASES.map((x, i) => `<li class="${i<s.phase?'done':i===s.phase?'cur':''}"><i></i><button data-a="phaseinfo" data-v="${i}">${i+1}. ${x.t}</button></li>`).join('');
   return sHero(s) + `<div class="wrap"><div class="grid">
@@ -550,7 +564,8 @@ function weekView(mode){
       if(mode === 'student'){
         if(x.by) return `<button class="s mine" data-a="go" data-v="termine" title="Dein Termin">${tm(x.start)}<small>Dein Termin</small></button>`;
         const w = why(s.id, x);
-        return `<button class="s" data-a="book" data-v="${x.id}" ${w?'disabled':''} title="${w?esc('Nicht buchbar: '+w):'Diesen Termin buchen'}">${tm(x.start)}${w?'':'<small>frei</small>'}</button>`;
+        const ws = !w ? 'frei' : w === 'zu kurzfristig' ? 'zu kurzfristig' : 'gesperrt';
+        return `<button class="s" data-a="book" data-v="${x.id}" ${w?'disabled':''} title="${w?esc('Nicht buchbar: '+w):'Diesen Termin buchen'}" aria-label="${dShort(x.start)} ${tm(x.start)} Uhr, ${w?esc('nicht buchbar: '+w):'frei, jetzt buchen'}">${tm(x.start)}<small>${ws}</small></button>`;
       }
       if(x.by) return `<span class="s taken">${tm(x.start)}<small>${esc(stu(x.by).code)}</small></span>`;
       return `<button class="s" data-a="delslot" data-v="${x.id}" title="Freien Slot löschen">${tm(x.start)}<small>frei · löschen</small></button>`;
@@ -568,15 +583,15 @@ function sTermine(){
   const s = stu(S.cur), nb = nextBooking(s.id);
   const note = nb
     ? `<div class="note red">Du hast einen offenen Termin am <b>${dShort(nb.start)}, ${tm(nb.start)} Uhr</b>. Den nächsten kannst du danach buchen, frühestens ${S.rules.interval} Tage später.</div>`
-    : `<div class="note">Wähle einen freien Slot. Du kannst ab <b>${dShort(earliest(s.id))}</b> buchen, ausgegraute Slots sind für dich noch gesperrt.</div>`;
+    : `<div class="note">Klick auf einen roten Slot, um ihn zu buchen. Du kannst ab <b>${dShort(earliest(s.id))}</b> buchen. Graue Slots sind für dich noch gesperrt.</div>`;
   const mine = mySlots(s.id).slice().reverse().map(x => {
     const u = upState(x), past = x.start < NOW;
     return `<div class="appt" style="padding:14px 0;border-top:1px solid var(--line)">${dateTile(x.start, past)}<div style="flex:1">
       <b style="color:var(--strong)">${tm(x.start)} Uhr · ${esc(sup(x.sup).name)}</b>
       <div class="row" style="margin-top:6px">${past ? badge('neutral','Stattgefunden') : badge(u.k, u.txt)}</div>
-      ${!past ? `<div class="row" style="margin-top:8px"><button class="btn sm" data-a="upload" data-v="${x.id}">Unterlagen</button><button class="link" data-a="cancel" data-v="${x.id}">Absagen</button></div>` : ''}
+      ${!past ? `<div class="row" style="margin-top:8px"><button class="btn ${u.k==='ok'?'sec':''} sm" data-a="upload" data-v="${x.id}">Unterlagen hochladen</button><button class="link" data-a="cancel" data-v="${x.id}">Termin absagen</button></div>` : ''}
     </div></div>`;
-  }).join('') || '<p class="mute">Noch keine Termine.</p>';
+  }).join('') || '<p class="mute">Noch keine Termine. Wähl links einen freien Slot aus.</p>';
   return `<div class="wrap">${ptitle('Termine','Freie Zeitfenster von ' + esc(sup(s.sup).name))}
     <div class="grid"><section class="card">${note}${weekView('student')}</section>
     <div class="stack"><section class="card"><h2>Meine Termine</h2>${mine}</section>
@@ -588,15 +603,15 @@ function sUnterlagen(){
   const rows = mySlots(s.id).slice().reverse().map(x => {
     const u = upState(x), past = x.start < NOW;
     return `<section class="card"><div class="appt">${dateTile(x.start, past)}<div style="flex:1">
-      <div class="row" style="justify-content:space-between"><h3>Termin am ${dShort(x.start)}</h3>${past ? badge('neutral','Vergangen') : badge(u.k, u.txt)}</div>
-      <p class="mute small">${past ? 'Abgeschlossen' : `Frist: ${dShort(u.dl)}, 23:59 Uhr`}</p>
+      <div class="row" style="justify-content:space-between"><h3>Termin am ${dShort(x.start)}</h3>${past ? badge('neutral','Stattgefunden') : badge(u.k, u.txt)}</div>
+      <p class="mute small">${past ? 'Abgeschlossen' : u.late ? 'Kurzfristig gebucht, bitte so bald wie möglich hochladen' : `Frist: ${dShort(u.dl)}, 23:59 Uhr`}</p>
       ${u.ups.length ? `<ul class="files">${u.ups.map(f => `<li><span>${esc(f.name)}</span><span class="mute">${kb(f.size)} · ${dShort(f.at)}</span></li>`).join('')}</ul>` : '<p class="small mute" style="margin:8px 0 0">Keine Dateien</p>'}
-      ${!past ? `<div class="row" style="margin-top:12px"><button class="btn sm" data-a="upload" data-v="${x.id}">Dateien hochladen</button></div>` : ''}
+      ${!past ? `<div class="row" style="margin-top:12px"><button class="btn ${u.k==='ok'?'sec':''} sm" data-a="upload" data-v="${x.id}">${u.k==='ok'?'Weitere Unterlagen':'Unterlagen hochladen'}</button></div>` : ''}
     </div></div></section>`;
   }).join('');
   return `<div class="wrap">${ptitle('Unterlagen','Alles, was du für deine Termine eingereicht hast')}
-    <div class="grid"><div class="stack">${rows || '<section class="card"><p class="mute" style="margin:0">Noch keine Termine, also auch noch keine Unterlagen.</p></section>'}</div>
-    <aside class="info"><h3>Hinweise</h3><ul><li>PDF, DOCX oder PPTX</li><li>Kennung ${esc(s.code)} in den Dateinamen</li><li>Hochladen geht bis zur Frist, danach nur nach Absprache</li></ul></aside></div></div>`;
+    <div class="grid"><div class="stack">${rows || '<section class="card"><p class="mute" style="margin:0 0 12px">Unterlagen gehören immer zu einem Termin. Buch zuerst einen Termin, dann kannst du hier hochladen.</p><button class="btn" data-a="go" data-v="termine">Termin buchen</button></section>'}</div>
+    <aside class="info"><h3>Hinweise</h3><ul><li>PDF, DOCX, PPTX oder XLSX</li><li>Kennung ${esc(s.code)} in den Dateinamen</li><li>Hochladen geht bis zur Frist, danach nur nach Absprache</li></ul></aside></div></div>`;
 }
 
 function faqView(editable){
@@ -606,11 +621,11 @@ function faqView(editable){
     .filter(([k]) => k === 'all' || S.faq.some(f => String(f.p) === k))
     .map(([k, t]) => `<button class="chip" data-a="faqp" data-v="${k}" aria-pressed="${S.faqP===k}">${t}</button>`).join('');
   const items = list.map(f => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p>
-    ${editable ? `<div class="row" style="margin:-6px 0 14px">${badge('neutral', f.p<0?'Allgemein':'Phase '+(f.p+1))}<button class="link" data-a="delfaq" data-v="${f.i}">Löschen</button></div>` : ''}</details>`).join('');
+    ${editable ? `<div class="row" style="margin:-6px 0 14px">${badge('neutral', f.p<0?'Allgemein':'Phase '+(f.p+1))}<button class="link" data-a="askdelfaq" data-v="${f.i}">Löschen</button></div>` : ''}</details>`).join('');
   return `<section class="card">
     <input type="search" id="faqq" placeholder="Fragen durchsuchen" value="${esc(S.faqQ)}" aria-label="Fragen durchsuchen">
     <div class="chips">${chips}</div>
-    ${items || '<p class="mute">Keine passende Frage gefunden. Bring sie zum nächsten Termin mit.</p>'}
+    ${items || `<p class="mute" style="margin-bottom:8px">Keine passende Frage gefunden.${editable ? '' : ' Bring sie zum nächsten Termin mit.'}</p>${q || S.faqP !== 'all' ? '<button class="btn sec sm" data-a="faqreset">Suche zurücksetzen</button>' : ''}`}
   </section>`;
 }
 function sFaq(){
@@ -665,14 +680,15 @@ function wStart(){
     <div class="grid">
       <section><div class="tiles">${tiles}</div></section>
       <aside class="ctrl">
-        <div class="cbox"><div class="row" style="justify-content:space-between"><h2>Nächste Termine</h2><button class="link" data-a="go" data-v="zeitfenster">Kalender ›</button></div>${agenda}</div>
+        <div class="cbox"><div class="row" style="justify-content:space-between"><h2>Nächste Termine</h2><button class="link" data-a="go" data-v="zeitfenster">Zum Kalender ›</button></div>${agenda}</div>
         <div class="cbox"><h2>Zeitfenster freigeben</h2>
-          <p class="lead" style="margin-bottom:4px">${free.length} freie Slots${nextFree ? `, nächster ${dShort(nextFree.start)} ${tm(nextFree.start)}` : ''}</p>
+          <p class="lead" style="margin-bottom:4px">${free.length} freie Slots${nextFree ? `, nächster ${dShort(nextFree.start)}, ${tm(nextFree.start)} Uhr` : ''}</p>
           <form data-f="slots" data-stay="1">
             <label class="f" for="sd">Datum</label><input type="date" id="sd" value="2027-01-26" required>
-            <div class="two"><div><label class="f" for="sf">Von</label><input type="time" id="sf" value="10:00" required></div><div><label class="f" for="st">Bis</label><input type="time" id="st" value="12:15" required></div></div>
-            <label class="check" style="border:0;margin-top:6px"><input type="checkbox" id="sr"><span>4 Wochen wöchentlich wiederholen</span></label>
-            <button class="btn" type="submit" style="width:100%;margin-top:6px">Slots à ${S.rules.slot} Min. freigeben</button>
+            <div class="two"><div><label class="f" for="sf">Von</label><input type="time" id="sf" value="10:00" step="900" required></div><div><label class="f" for="st">Bis</label><input type="time" id="st" value="12:15" step="900" required></div></div>
+            <p class="fprev" id="sprev" aria-live="polite"></p>
+            <label class="check" style="border:0;margin-top:6px"><input type="checkbox" id="sr"><span>4 Wochen lang wöchentlich wiederholen</span></label>
+            <button class="btn" type="submit" id="sgo" style="width:100%;margin-top:6px">Slots freigeben</button>
           </form></div>
       </aside>
     </div></div>`;
@@ -746,15 +762,15 @@ function wZeitfenster(){
   const cols = days.map(d => {
     const evs = S.slots.filter(x => x.sup === S.me && sameDay(x.start, d)).map(x => {
       const top = yPos(x.start.getHours() * 60 + x.start.getMinutes()), h = x.dur / 60 * PX - 2;
-      if(x.by){ const st = stu(x.by); return `<button class="ev booked" style="top:${top}px;height:${h}px" data-a="open" data-v="${st.id}" title="${esc(st.code)}: ${esc(x.note || st.topic)}"><b>${esc(st.code)}</b><span>${tm(x.start)} bis ${tm(addMin(x.start, x.dur))}</span></button>`; }
+      if(x.by){ const st = stu(x.by); return `<button class="ev booked" style="top:${top}px;height:${h}px" data-a="open" data-v="${st.id}" title="${esc(st.code)}: ${esc(x.note || st.topic)}"><b>${esc(st.code)}</b><span>${tm(x.start)}<span class="to"> bis ${tm(addMin(x.start, x.dur))}</span></span></button>`; }
       if(x.start < NOW) return '';
-      return `<button class="ev free" style="top:${top}px;height:${h}px" data-a="slotmenu" data-v="${x.id}" title="Freier Slot"><b>frei</b><span>${tm(x.start)} bis ${tm(addMin(x.start, x.dur))}</span></button>`;
+      return `<button class="ev free" style="top:${top}px;height:${h}px" data-a="slotmenu" data-v="${x.id}" title="Freier Slot"><b>frei</b><span>${tm(x.start)}<span class="to"> bis ${tm(addMin(x.start, x.dur))}</span></span></button>`;
     }).join('');
     const busy = S.showBusy ? busyOn(S.me, d).map(b => `<div class="ev busy" style="top:${yPos(minOf(b.f))}px;height:${(minOf(b.t) - minOf(b.f)) / 60 * PX - 2}px"><b>${esc(b.n)}</b><span>${b.f} bis ${b.t}</span></div>`).join('') : '';
     const now = sameDay(d, NOW) ? `<div class="now" style="top:${yPos(NOW.getHours() * 60 + NOW.getMinutes())}px"></div>` : '';
     return `<div class="gcol" data-day="${ymd(d)}">${busy}${evs}${now}</div>`;
   }).join('');
-  return `<div class="wrap">${ptitle('Zeitfenster','Zieh im Kalender über einen Zeitraum, um Slots freizugeben')}
+  return `<div class="wrap">${ptitle('Zeitfenster','Zieh im Kalender über einen Zeitraum oder tipp auf eine Uhrzeit, um Slots freizugeben')}
     <div class="gtool">
       <button class="btn sec sm" data-a="wk" data-v="0">Heute</button>
       <div class="wbtn"><button data-a="wk" data-v="-1" aria-label="Vorherige Woche">‹</button><button data-a="wk" data-v="1" aria-label="Nächste Woche">›</button></div>
@@ -783,9 +799,10 @@ function wFaq(){
         <button class="btn" type="submit" style="margin-top:14px">Veröffentlichen</button>
       </form></section></div></div>`;
 }
+const RMIN = {interval:0, upload:0, lead:0, slot:15}, RMAX = {interval:60, upload:14, lead:168, slot:120};
 function wRegeln(){
   const r = S.rules;
-  const f = (k, l, u, h) => `<div><label class="f" for="r_${k}">${l}</label><div class="row" style="flex-wrap:nowrap"><input type="number" min="0" id="r_${k}" data-rule="${k}" value="${r[k]}" style="max-width:120px"><span class="mute">${u}</span></div><p class="small mute" style="margin:6px 0 0">${h}</p></div>`;
+  const f = (k, l, u, h) => `<div><label class="f" for="r_${k}">${l}</label><div class="row" style="flex-wrap:nowrap"><input type="number" min="${RMIN[k]}" max="${RMAX[k]}" step="${k==='slot'?15:1}" id="r_${k}" data-rule="${k}" value="${r[k]}" style="max-width:120px"><span class="mute">${u}</span></div><p class="small mute" style="margin:6px 0 0">${h}</p></div>`;
   const feed = `https://portal.beispiel.de/kalender/${sup(S.me).name.toLowerCase()}-7f3k9q.ics`;
   return `<div class="wrap">${ptitle('Einstellungen','Regeln, Kalender und Benachrichtigungen')}
     <div class="grid"><div class="stack"><section class="card"><h2>Buchungsregeln</h2><p class="lead">Gelten für alle Arbeiten am Fachgebiet. Änderungen wirken sofort.</p><div class="two">
@@ -862,20 +879,22 @@ function modalView(){
   }
   if(m.k === 'book') return `<div class="card">${close}<h2>Termin buchen</h2>
     <div class="appt">${dateTile(x.start)}<div><h3>${dLong(x.start)}</h3><p>${tm(x.start)} bis ${tm(addMin(x.start, x.dur))} Uhr mit ${esc(sup(x.sup).name)}</p></div></div>
-    <div class="note" style="margin:18px 0 0">Unterlagen bitte bis <b>${dShort(deadline(x))}, 23:59 Uhr</b> hochladen.</div>
+    <div class="note" style="margin:18px 0 0">${deadline(x) < NOW ? 'Die übliche Upload-Frist ist für diesen Termin schon vorbei. Lade deine Unterlagen bitte direkt nach der Buchung hoch.' : `Unterlagen bitte bis <b>${dShort(deadline(x))}, 23:59 Uhr</b> hochladen.`} Den nächsten Termin kannst du frühestens ${S.rules.interval} Tage danach buchen.</div>
     <label class="f" for="bn">Worum soll es gehen? (optional)</label><textarea id="bn" rows="3" placeholder="z. B. Feedback zu den Hypothesen"></textarea>
-    <div class="row" style="margin-top:18px"><button class="btn" data-a="confirm" data-v="${x.id}">Verbindlich buchen</button><button class="btn sec" data-a="close">Abbrechen</button></div></div>`;
+    <p class="small mute" style="margin:6px 0 0">Hilft deiner Betreuung, sich vorzubereiten.</p>
+    <div class="row" style="margin-top:18px"><button class="btn" data-a="confirm" data-v="${x.id}" data-focus>Verbindlich buchen</button><button class="btn sec" data-a="close">Abbrechen</button></div></div>`;
   if(m.k === 'upload'){ const u = upState(x);
-    return `<div class="card">${close}<h2>Unterlagen hochladen</h2>
-    <p style="margin:0">Für den Termin am <b>${dShort(x.start)}, ${tm(x.start)} Uhr</b>. Frist: ${dShort(u.dl)}, 23:59 Uhr.</p>
+    return `<div class="card">${close}${m.fresh ? '<div class="okbar">Termin gebucht</div>' : ''}<h2>Unterlagen hochladen</h2>
+    <p style="margin:0">Für den Termin am <b>${dShort(x.start)}, ${tm(x.start)} Uhr</b>. ${u.late ? 'Kurzfristig gebucht, bitte so bald wie möglich hochladen.' : `Frist: ${dShort(u.dl)}, 23:59 Uhr.`}</p>
     <div class="drop" data-drop="${x.id}"><p style="margin:0 0 10px">Dateien hierher ziehen</p>
-      <label class="btn sec" style="display:inline-flex;align-items:center">Dateien auswählen<input type="file" multiple hidden data-up="${x.id}"></label>
-      <p class="small mute" style="margin:10px 0 0">PDF, DOCX oder PPTX</p></div>
+      <label class="btn sec" tabindex="0" role="button" data-pick style="display:inline-flex;align-items:center">Dateien auswählen<input type="file" multiple hidden accept=".pdf,.docx,.pptx,.xlsx" data-up="${x.id}"></label>
+      <p class="small mute" style="margin:10px 0 0">PDF, DOCX, PPTX oder XLSX</p></div>
     ${u.ups.length ? `<ul class="files">${u.ups.map(f => `<li><span>${esc(f.name)}</span><span class="mute">${kb(f.size)}</span></li>`).join('')}</ul>` : ''}
-    <div class="row" style="margin-top:18px"><button class="btn" data-a="close">Fertig</button></div></div>`; }
+    ${!u.ups.length && m.fresh ? '<p class="small mute" style="margin:12px 0 0">Du kannst auch später hochladen, unter „Unterlagen“ oder auf der Übersicht.</p>' : ''}
+    <div class="row" style="margin-top:18px"><button class="btn ${u.ups.length?'':'sec'}" data-a="close">${u.ups.length ? 'Fertig' : 'Später hochladen'}</button></div></div>`; }
   if(m.k === 'cancel') return `<div class="card">${close}<h2>Termin absagen?</h2>
     <p>Der Termin am <b>${dShort(x.start)}, ${tm(x.start)} Uhr</b> wird freigegeben. Hochgeladene Dateien zu diesem Termin werden entfernt.</p>
-    <div class="row" style="margin-top:18px"><button class="btn" data-a="docancel" data-v="${x.id}">Ja, absagen</button><button class="btn sec" data-a="close">Behalten</button></div></div>`;
+    <div class="row" style="margin-top:18px"><button class="btn sec" data-a="close" data-focus>Termin behalten</button><button class="btn" data-a="docancel" data-v="${x.id}">Ja, absagen</button></div></div>`;
   if(m.k === 'phase'){ const p = PHASES[m.i]; const s = stu(S.cur);
     return `<div class="card wide">${close}<h2>Phase ${m.i+1}: ${p.t}</h2>
     <div class="row" style="margin:-4px 0 10px">${badge(m.i<s.phase?'ok':m.i===s.phase?'bad':'neutral', m.i<s.phase?'Abgeschlossen':m.i===s.phase?'Hier bist du gerade':'Kommt noch')}<span class="small mute">Typische Dauer: ${HELP[m.i].dur}</span></div>
@@ -889,9 +908,9 @@ function modalView(){
     <form data-f="slots">
       <label class="f" for="sd">Datum</label><input type="date" id="sd" value="${m.d || '2027-01-26'}" required>
       <div class="two"><div><label class="f" for="sf">Von</label><input type="time" id="sf" value="${m.f || '10:00'}" step="900" required></div><div><label class="f" for="st">Bis</label><input type="time" id="st" value="${m.t || '12:15'}" step="900" required></div></div>
-      <p class="small mute" style="margin:8px 0 0">Wird in Slots à ${S.rules.slot} Minuten aufgeteilt.</p>
+      <p class="fprev" id="sprev" aria-live="polite"></p>
       <label class="check" style="margin-top:12px;border:0"><input type="checkbox" id="sr"><span>4 Wochen lang wöchentlich wiederholen</span></label>
-      <div class="row" style="margin-top:16px"><button class="btn" type="submit">Freigeben</button><button class="btn sec" type="button" data-a="close">Abbrechen</button></div>
+      <div class="row" style="margin-top:16px"><button class="btn" type="submit" id="sgo">Slots freigeben</button><button class="btn sec" type="button" data-a="close">Abbrechen</button></div>
     </form></div>`;
   if(m.k === 'slotmenu'){ return `<div class="card">${close}<h2>Freier Slot</h2>
     <p><b>${dLong(x.start)}</b>, ${tm(x.start)} bis ${tm(addMin(x.start, x.dur))} Uhr. Noch nicht gebucht.</p>
@@ -906,6 +925,9 @@ function modalView(){
     <div class="row" style="margin-top:12px"><button class="btn sec" data-a="fakeconnect">Mit Google anmelden</button><button class="btn sec" data-a="fakeconnect">Mit Microsoft anmelden</button></div>
     <p class="small mute" style="margin:12px 0 0">Im Mockup nur angedeutet. Für den Betrieb braucht es eine App-Registrierung bei Google oder Microsoft.</p>
     <div class="row" style="margin-top:18px"><button class="btn" data-a="close">Fertig</button></div></div>`;
+  if(m.k === 'delfaq'){ const f = S.faq[m.i]; return `<div class="card">${close}<h2>Frage löschen?</h2>
+    <p>„${esc(f.q)}“ ist danach für Studierende nicht mehr sichtbar.</p>
+    <div class="row" style="margin-top:18px"><button class="btn sec" data-a="close" data-focus>Behalten</button><button class="btn" data-a="delfaq" data-v="${m.i}">Ja, löschen</button></div></div>`; }
   if(m.k === 'new') return `<div class="card">${close}<h2>Arbeit anlegen</h2>
     <form data-f="new">
       <label class="f" for="nk">Art</label><select class="f" id="nk"><option>Masterarbeit</option><option>Bachelorarbeit</option></select>
@@ -928,8 +950,16 @@ function render(){
     : ({start:wStart, arbeit:wDetail, zeitfenster:wZeitfenster, faq:wFaq, regeln:wRegeln})[S.page];
   document.getElementById('app').innerHTML = V();
   const md = document.getElementById('modal');
+  const wasOpen = md.classList.contains('on'), key = S.modal ? S.modal.k + (S.modal.step ?? '') + (S.modal.i ?? '') : '';
   md.innerHTML = modalView();
   md.classList.toggle('on', !!S.modal);
+  showPlan();
+  if(S.modal){
+    const h = md.querySelector('h2'); if(h){ h.id = 'mtitle'; md.setAttribute('aria-labelledby', 'mtitle'); }
+    if(!wasOpen) render.back = document.activeElement;
+    if(!wasOpen || render.key !== key) (md.querySelector('[data-focus]') || md.querySelector('input:not([type=hidden]):not([hidden]),textarea,select') || md.querySelector('.btn') || md.querySelector('.mx'))?.focus({preventScroll:true});
+  } else if(wasOpen && render.back && document.body.contains(render.back)) render.back.focus({preventScroll:true});
+  render.key = key;
 }
 function addFiles(slotId, files){
   for(const f of files) S.uploads.push({id:nid('u'), slot:slotId, name:f.name, size:f.size, at:NOW});
@@ -961,17 +991,19 @@ document.addEventListener('click', e => {
   else if(a === 'wk'){ S.wk = +v === 0 ? monday(NOW) : addDays(S.wk, 7 * +v); }
   else if(a === 'week'){ S.wk = new Date(+v); }
   else if(a === 'book'){ S.modal = {k:'book', v}; }
-  else if(a === 'confirm'){ const x = S.slots.find(s => s.id === v); x.by = S.cur; x.phase = stu(S.cur).phase; x.note = (document.getElementById('bn')?.value || '').trim(); S.modal = {k:'upload', v}; toast('Termin gebucht. Du kannst jetzt schon Unterlagen hochladen.'); }
+  else if(a === 'confirm'){ const x = S.slots.find(s => s.id === v); x.by = S.cur; x.bookedAt = NOW; x.phase = stu(S.cur).phase; x.note = (document.getElementById('bn')?.value || '').trim(); S.modal = {k:'upload', v, fresh:true}; toast(`Termin am ${dShort(x.start)}, ${tm(x.start)} Uhr gebucht.`); }
   else if(a === 'upload'){ S.modal = {k:'upload', v}; }
   else if(a === 'cancel'){ S.modal = {k:'cancel', v}; }
   else if(a === 'docancel'){ S.slots.find(s => s.id === v).by = null; S.uploads = S.uploads.filter(u => u.slot !== v); S.modal = null; toast('Termin abgesagt. Der Slot ist wieder frei.'); }
   else if(a === 'close'){ S.modal = null; }
-  else if(a === 'delslot'){ S.slots = S.slots.filter(s => s.id !== v); S.modal = null; toast('Slot gelöscht.'); }
+  else if(a === 'delslot'){ const x = S.slots.find(s => s.id === v); S.slots = S.slots.filter(s => s.id !== v); S.modal = null; toast(x ? `Slot am ${dShort(x.start)}, ${tm(x.start)} Uhr gelöscht.` : 'Slot gelöscht.'); }
   else if(a === 'slotmenu'){ S.modal = {k:'slotmenu', v}; }
   else if(a === 'calconnect'){ S.modal = {k:'calconnect'}; }
   else if(a === 'fakeconnect'){ S.showBusy = true; S.modal = null; toast('Kalender verbunden (Demo). Belegte Zeiten werden grau angezeigt.'); }
   else if(a === 'busy'){ S.showBusy = b.checked; }
-  else if(a === 'delfaq'){ S.faq.splice(+v, 1); toast('Frage gelöscht.'); }
+  else if(a === 'askdelfaq'){ S.modal = {k:'delfaq', i:+v}; }
+  else if(a === 'delfaq'){ S.faq.splice(+v, 1); S.modal = null; toast('Frage gelöscht.'); }
+  else if(a === 'faqreset'){ S.faqQ = ''; S.faqP = 'all'; }
   else if(a === 'addslots'){ S.modal = {k:'addslots'}; }
   else if(a === 'new'){ S.modal = {k:'new'}; }
   else if(a === 'copyfeed'){
@@ -998,7 +1030,11 @@ document.addEventListener('change', e => {
     c[s.phase] = t.checked ? [...arr, k] : arr.filter(x => x !== k);
     render(); document.getElementById('phase')?.scrollIntoView({block:'nearest'});
   }
-  else if(t.dataset.rule){ S.rules[t.dataset.rule] = Math.max(0, +t.value || 0); toast('Regel gespeichert.'); }
+  else if(t.dataset.rule){
+    const k = t.dataset.rule, raw = Math.round(+t.value), v = Math.min(RMAX[k], Math.max(RMIN[k], Number.isFinite(raw) ? raw : RMIN[k]));
+    S.rules[k] = v; t.value = v;
+    toast(v !== raw ? `Wert angepasst auf ${v} (erlaubt ${RMIN[k]} bis ${RMAX[k]}). Gespeichert.` : 'Regel gespeichert.');
+  }
 });
 
 document.addEventListener('input', e => {
@@ -1007,25 +1043,52 @@ document.addEventListener('input', e => {
   const el = document.getElementById('faqq'); el.focus(); el.setSelectionRange(pos, pos);
 });
 
+/* Zeitfenster planen: prüft Eingaben und Überschneidungen, bevor etwas angelegt wird */
+function planSlots(){
+  const dv = document.getElementById('sd')?.value, fv = document.getElementById('sf')?.value, tv = document.getElementById('st')?.value;
+  if(!dv || !fv || !tv) return {err:'Bitte Datum, Beginn und Ende angeben.', list:[]};
+  const [y, m, d] = dv.split('-').map(Number), a = minOf(fv), b = minOf(tv), len = S.rules.slot;
+  if(b <= a) return {err:'Das Ende muss nach dem Beginn liegen.', list:[]};
+  if(b - a < len) return {err:`Der Zeitraum ist kürzer als ein Slot (${len} Minuten).`, list:[]};
+  if(new Date(y, m-1, d, Math.floor(a/60), a%60) <= NOW) return {err:'Der Beginn liegt in der Vergangenheit.', list:[]};
+  const reps = document.getElementById('sr')?.checked ? 4 : 1, list = [];
+  let skip = 0;
+  for(let w = 0; w < reps; w++){
+    const day = new Date(y, m-1, d + w*7), busy = S.showBusy ? busyOn(S.me, day) : [];
+    for(let t = a; t + len <= b;){
+      const c = new Date(y, m-1, d + w*7, Math.floor(t/60), t%60), e2 = addMin(c, len);
+      const ends = [...S.slots.filter(x => x.sup === S.me && x.start < e2 && addMin(x.start, x.dur) > c).map(x => { const z = addMin(x.start, x.dur); return z.getHours()*60 + z.getMinutes(); }),
+        ...busy.filter(z => minOf(z.f) < t + len && minOf(z.t) > t).map(z => minOf(z.t))];
+      if(ends.length){ skip = 1; t = Math.max(t + 15, ...ends); } else { list.push(c); t += len; }
+    }
+  }
+  const rest = skip ? 0 : (b - a) % len;
+  const ex = list.slice(0, 4).map(tm).join(', ') + (list.length > 4 ? ' …' : '');
+  let info = list.length ? `Ergibt ${list.length} ${list.length===1?'Slot':'Slots'} à ${len} Min.${reps>1?' über 4 Wochen':''}: ${ex}` : '';
+  if(rest) info += `${info?'. ':''}Die letzten ${rest} Min. bleiben frei`;
+  if(skip) info += `${info?'. ':''}Bestehende Slots, Termine${S.showBusy?' und belegte Zeiten':''} werden ausgespart`;
+  if(!list.length) return {err:'Hier gibt es schon Slots oder Termine. Bitte einen anderen Zeitraum wählen.', list};
+  return {info: info + '.', list};
+}
+function showPlan(){
+  const el = document.getElementById('sprev'), go = document.getElementById('sgo'); if(!el) return;
+  const r = planSlots();
+  el.className = r.err ? 'ferr' : 'fprev'; el.textContent = r.err || r.info;
+  if(go) go.disabled = !!r.err;
+}
+['input','change'].forEach(ev => document.addEventListener(ev, e => { if(['sd','sf','st','sr'].includes(e.target.id)) showPlan(); }));
+
 document.addEventListener('submit', e => {
   e.preventDefault();
   const f = e.target.dataset.f;
   if(f === 'login'){ S.screen = 'app'; S.role = 'student'; S.cur = 's1'; S.page = 'start'; }
   else if(f === 'slots'){
-    const [y, m, d] = document.getElementById('sd').value.split('-').map(Number);
-    const [fh, fm] = document.getElementById('sf').value.split(':').map(Number);
-    const [th, tmm] = document.getElementById('st').value.split(':').map(Number);
-    const reps = document.getElementById('sr').checked ? 4 : 1;
-    let n = 0;
-    for(let w = 0; w < reps; w++){
-      let c = new Date(y, m-1, d + w*7, fh, fm); const end = new Date(y, m-1, d + w*7, th, tmm);
-      while(addMin(c, S.rules.slot) <= end){
-        if(!S.slots.some(x => x.sup === S.me && x.start.getTime() === c.getTime())){ S.slots.push({id:nid('x'), sup:S.me, start:c, dur:S.rules.slot, by:null}); n++; }
-        c = addMin(c, S.rules.slot);
-      }
-    }
-    S.modal = null; if(!e.target.dataset.stay){ S.page = 'zeitfenster'; S.wk = monday(new Date(y, m-1, d)); }
-    toast(n ? `${n} Slots freigegeben.` : 'Keine neuen Slots: Zeitraum zu kurz oder schon vorhanden.');
+    const r = planSlots();
+    if(r.err){ showPlan(); toast(r.err); return; }
+    for(const c of r.list) S.slots.push({id:nid('x'), sup:S.me, start:c, dur:S.rules.slot, by:null});
+    const first = r.list[0];
+    S.modal = null; if(!e.target.dataset.stay){ S.page = 'zeitfenster'; S.wk = monday(first); }
+    toast(`${r.list.length} ${r.list.length===1?'Slot':'Slots'} ab ${dShort(first)} freigegeben. Studierende können sie jetzt buchen.`);
   }
   else if(f === 'faq'){
     S.faq.unshift({p:+document.getElementById('fp').value, q:document.getElementById('fq').value.trim(), a:document.getElementById('fa').value.trim()});
@@ -1054,6 +1117,7 @@ document.addEventListener('pointerdown', e => {
 });
 function paint(){ const a = Math.min(drag.m0, drag.m1), b = Math.max(drag.m0, drag.m1); drag.sel.style.top = yPos(a) + 'px'; drag.sel.style.height = (yPos(b) - yPos(a)) + 'px'; drag.sel.textContent = `${hm(a)} bis ${hm(b)}`; }
 document.addEventListener('pointermove', e => { if(!drag) return; const m = snap(drag.col, e.clientY); drag.m1 = m === drag.m0 ? drag.m0 + 60 : m; paint(); });
+document.addEventListener('pointercancel', () => { if(!drag) return; drag.sel.remove(); drag = null; });
 document.addEventListener('pointerup', () => {
   if(!drag) return;
   const a = Math.min(drag.m0, drag.m1), b = Math.max(drag.m0, drag.m1), d = drag.col.dataset.day;
@@ -1067,6 +1131,13 @@ document.addEventListener('pointerup', () => {
 }));
 document.addEventListener('keydown', e => {
   if(e.key === 'Escape' && S.modal){ S.modal = null; render(); }
+  if((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('[data-pick]')){ e.preventDefault(); e.target.querySelector('input')?.click(); }
+  if(e.key === 'Tab' && S.modal){
+    const f = [...document.querySelectorAll('#modal button:not(:disabled),#modal input:not([hidden]),#modal textarea,#modal select,#modal label.btn')];
+    if(f.length){ const i = f.indexOf(document.activeElement);
+      if(e.shiftKey && i <= 0){ e.preventDefault(); f.at(-1).focus(); }
+      else if(!e.shiftKey && i === f.length - 1){ e.preventDefault(); f[0].focus(); } }
+  }
   if(e.key === 'Enter' && e.target.matches?.('tr[data-a=open]')){ S.page = 'arbeit'; S.detail = e.target.dataset.v; render(); window.scrollTo(0, 0); }
 });
 
