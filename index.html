@@ -189,6 +189,12 @@ td select{border:1px solid #c9c9c9;border-radius:4px;padding:6px 8px;background:
 #modal .card{max-width:520px;width:100%;max-height:92vh;overflow:auto;border:0;box-shadow:0 20px 60px rgba(0,0,0,.25)}
 #modal .card h2{color:var(--red);font-size:24px;margin-bottom:12px}
 .mx{float:right;border:0;background:none;font-size:26px;line-height:1;color:var(--mute);min-width:44px;min-height:44px;margin:-10px -12px 0 0}
+.ibar{display:flex;gap:6px;margin:0 50px 16px 0}
+.ibar i{flex:1;height:4px;border-radius:2px;background:var(--line)}
+.ibar i.on{background:var(--red)}
+.intro p{margin:0 0 12px}
+.feed{display:flex;gap:8px;margin-top:10px}
+.feed code{flex:1;background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:10px 12px;font-size:14px;overflow-wrap:anywhere}
 .drop{border:2px dashed #c9c9c9;border-radius:6px;padding:24px;text-align:center;margin-top:12px}
 .drop.over{border-color:var(--red);background:#fdf1f2}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--strong);color:#fff;padding:12px 20px;border-radius:6px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30;max-width:92vw}
@@ -236,7 +242,7 @@ const PHASES = [
 ];
 
 const S = {
-  role:'student', screen:'app', page:'start', me:'w1', cur:'s1', wk:monday(NOW), faqP:'all', faqQ:'', modal:null,
+  role:'student', screen:'app', page:'start', me:'w1', cur:'s1', wk:monday(NOW), faqP:'all', faqQ:'', modal:null, seen:{},
   rules:{interval:14, upload:3, lead:24, slot:45},
   sups:[{id:'w1', name:'Tim'},{id:'w2', name:'Felix'}],
   students:[
@@ -320,7 +326,7 @@ function toast(t){
 /* ---------- Kopf und Navigation ---------- */
 const NAV = {
   student:[['start','Übersicht'],['termine','Termine'],['unterlagen','Unterlagen'],['faq','Fragen und Antworten']],
-  wimi:[['start','Übersicht'],['zeitfenster','Zeitfenster'],['faq','Fragen und Antworten'],['regeln','Regeln']]
+  wimi:[['start','Übersicht'],['zeitfenster','Zeitfenster'],['faq','Fragen und Antworten'],['regeln','Einstellungen']]
 };
 function chrome(){
   document.getElementById('role').value = S.role;
@@ -404,7 +410,8 @@ function sStart(){
     <div class="stack">
       <section class="card"><h2>Dein Fahrplan</h2><p class="lead">Klick auf eine Phase für Details.</p><ol class="road">${road}</ol></section>
       <aside class="info"><h3>So läuft die Betreuung</h3><ul>
-        <li>Ein Termin alle ${S.rules.interval} Tage</li><li>Unterlagen bis ${S.rules.upload} Tage vorher hochladen</li><li>Buchen bis ${S.rules.lead} Stunden vorher</li></ul></aside>
+        <li>Ein Termin alle ${S.rules.interval} Tage</li><li>Unterlagen bis ${S.rules.upload} Tage vorher hochladen</li><li>Buchen bis ${S.rules.lead} Stunden vorher</li></ul>
+        <button class="link" data-a="intro" style="margin-top:6px">Einführung noch mal ansehen</button></aside>
     </div>
   </div></div>`;
 }
@@ -559,23 +566,54 @@ function wFaq(){
 function wRegeln(){
   const r = S.rules;
   const f = (k, l, u, h) => `<div><label class="f" for="r_${k}">${l}</label><div class="row" style="flex-wrap:nowrap"><input type="number" min="0" id="r_${k}" data-rule="${k}" value="${r[k]}" style="max-width:120px"><span class="mute">${u}</span></div><p class="small mute" style="margin:6px 0 0">${h}</p></div>`;
-  return `<div class="wrap">${ptitle('Regeln','Gelten für alle Arbeiten am Fachgebiet')}
-    <div class="grid"><section class="card"><h2>Buchung und Unterlagen</h2><p class="lead">Änderungen wirken sofort.</p><div class="two">
+  const feed = `https://portal.beispiel.de/kalender/${sup(S.me).name.toLowerCase()}-7f3k9q.ics`;
+  return `<div class="wrap">${ptitle('Einstellungen','Regeln, Kalender und Benachrichtigungen')}
+    <div class="grid"><div class="stack"><section class="card"><h2>Buchungsregeln</h2><p class="lead">Gelten für alle Arbeiten am Fachgebiet. Änderungen wirken sofort.</p><div class="two">
       ${f('interval','Abstand zwischen Terminen','Tage','Gezählt ab dem letzten Termin')}
       ${f('upload','Upload-Frist','Tage vorher','Danach gilt die Frist als verpasst')}
       ${f('lead','Buchung bis','Stunden vorher','Verhindert Termine am selben Tag')}
       ${f('slot','Länge eines Slots','Minuten','Gilt für neue Zeitfenster')}
     </div></section>
-    <section class="card"><h2>E-Mails</h2><p class="lead">Geplant für die nächste Ausbaustufe, nur an TU-Adressen.</p>
-      ${['Bestätigung bei Buchung und Absage','Erinnerung 1 Tag vor der Upload-Frist','Info an Betreuung bei Buchung oder Upload','Wochenüberblick montags'].map(t => `<label class="check"><input type="checkbox" checked disabled><span>${t}</span></label>`).join('')}
+    <section class="card"><h2>Kalender verbinden</h2><p class="lead">Gebuchte Termine erscheinen automatisch in deinem Kalender (Outlook, Thunderbird, Apple, tubCloud). Den Link einmal als Internetkalender abonnieren.</p>
+      <div class="feed"><code>${esc(feed)}</code><button class="btn sec sm" data-a="copyfeed" data-v="${esc(feed)}">Kopieren</button></div>
+      <p class="small mute" style="margin:10px 0 0">Beispiel-Link. Der Link ist geheim und persönlich. Kalender-Apps aktualisieren Abos je nach App alle paar Stunden. Zusätzlich hängt an jeder Buchungsmail eine Termindatei (.ics) zum direkten Eintragen.</p>
+    </section></div>
+    <section class="card"><h2>E-Mails an dich</h2><p class="lead">An deine TU-Adresse. Geplant für die nächste Ausbaustufe.</p>
+      ${['Neue Buchung oder Absage','Neue Unterlagen hochgeladen','Unterlagen fehlen kurz vor einem Termin','Wochenüberblick montags früh'].map((t, i) => `<label class="check"><input type="checkbox" ${i<3?'checked':''}><span>${t}</span></label>`).join('')}
+      <h3 style="font-size:16px;margin:18px 0 4px">An Studierende</h3>
+      ${['Bestätigung mit Termindatei bei Buchung','Erinnerung 1 Tag vor der Upload-Frist','Hinweis, wenn eine neue Phase freigeschaltet wurde'].map(t => `<label class="check"><input type="checkbox" checked disabled><span>${t}</span></label>`).join('')}
     </section></div></div>`;
 }
+
+/* ---------- Einführung ---------- */
+const INTRO = [
+  s => ({h:'Willkommen im Thesis-Portal', b:`<p>Hier läuft die Betreuung deiner ${esc(s.kind)} zusammen: Termine, Unterlagen und Antworten auf häufige Fragen. Deine Betreuung ist <b>${esc(sup(s.sup).name)}</b>.</p>
+    <p class="mute" style="margin:0">Die Einführung dauert eine Minute.</p>`}),
+  s => ({h:'Dein Fahrplan', b:`<p>Deine Arbeit läuft in ${PHASES.length} Phasen, vom Kick-off bis zur Abgabe. Du siehst immer, wo du gerade stehst und was in der Phase dazugehört.</p>
+    <div class="info"><b>${PHASES.slice(0,5).map(p => p.t).join(' › ')} › …</b></div>
+    <p class="mute" style="margin:12px 0 0">Die nächste Phase schaltet deine Betreuung nach einem Termin frei.</p>`}),
+  s => ({h:'Termine und Unterlagen', b:`<p>Termine buchst du selbst aus den freien Zeitfenstern deiner Betreuung. Damit alle gut vorbereitet sind, gelten drei Regeln:</p>
+    <ul style="margin:0;padding-left:20px"><li>Ein Termin alle ${S.rules.interval} Tage</li><li>Buchen bis ${S.rules.lead} Stunden vorher</li><li>Unterlagen bis ${S.rules.upload} Tage vor dem Termin hochladen</li></ul>`}),
+  s => ({h:'So startest du', b:`<p>Auf der Übersicht steht unter <b>„Als Nächstes“</b> immer, was gerade zu tun ist. Mehr musst du dir nicht merken.</p>
+    <p style="margin:0">Hast du eine Frage, schau zuerst unter <b>„Fragen und Antworten“</b>. Dort sammeln wir alles, was oft gefragt wird.</p>`})
+];
 
 /* ---------- Dialoge ---------- */
 function modalView(){
   const m = S.modal; if(!m) return '';
   const x = m.v && S.slots.find(s => s.id === m.v);
   const close = `<button class="mx" data-a="close" aria-label="Schließen">×</button>`;
+  if(m.k === 'intro'){
+    const s = stu(S.cur), i = m.step, last = INTRO.length - 1, st = INTRO[i](s);
+    return `<div class="card intro">${close}
+      <div class="ibar" aria-hidden="true">${INTRO.map((_, k) => `<i class="${k<=i?'on':''}"></i>`).join('')}</div>
+      <p class="small mute" style="margin:0 0 6px">Einführung · ${i+1} von ${INTRO.length}</p>
+      <h2>${st.h}</h2>${st.b}
+      <div class="row" style="margin-top:22px;justify-content:space-between">
+        ${i>0 ? '<button class="btn sec" data-a="istep" data-v="-1">Zurück</button>' : '<button class="link" data-a="close">Überspringen</button>'}
+        ${i<last ? '<button class="btn" data-a="istep" data-v="1">Weiter</button>' : '<button class="btn" data-a="close">Los geht’s</button>'}
+      </div></div>`;
+  }
   if(m.k === 'book') return `<div class="card">${close}<h2>Termin buchen</h2>
     <div class="appt">${dateTile(x.start)}<div><h3>${dLong(x.start)}</h3><p>${tm(x.start)} bis ${tm(addMin(x.start, x.dur))} Uhr mit ${esc(sup(x.sup).name)}</p></div></div>
     <div class="note" style="margin:18px 0 0">Unterlagen bitte bis <b>${dShort(deadline(x))}, 23:59 Uhr</b> hochladen.</div>
@@ -619,6 +657,7 @@ function modalView(){
 
 /* ---------- Rendern ---------- */
 function render(){
+  if(S.screen === 'app' && S.role === 'student' && !S.seen[S.cur] && !S.modal){ S.seen[S.cur] = true; S.page = 'start'; S.modal = {k:'intro', step:0}; }
   chrome();
   const V = S.screen === 'login' ? loginView : S.role === 'student'
     ? ({start:sStart, termine:sTermine, unterlagen:sUnterlagen, faq:sFaq})[S.page]
@@ -644,6 +683,8 @@ document.addEventListener('click', e => {
   else if(a === 'faqphase'){ S.page = 'faq'; S.faqP = String(v); S.faqQ = ''; window.scrollTo(0, 0); }
   else if(a === 'faqp'){ S.faqP = v; }
   else if(a === 'phaseinfo'){ S.modal = {k:'phase', i:+v}; }
+  else if(a === 'intro'){ S.modal = {k:'intro', step:0}; }
+  else if(a === 'istep'){ S.modal.step = Math.max(0, Math.min(INTRO.length - 1, S.modal.step + +v)); }
   else if(a === 'wk'){ S.wk = +v === 0 ? monday(NOW) : addDays(S.wk, 7 * +v); }
   else if(a === 'week'){ S.wk = new Date(+v); }
   else if(a === 'book'){ S.modal = {k:'book', v}; }
@@ -656,6 +697,10 @@ document.addEventListener('click', e => {
   else if(a === 'delfaq'){ S.faq.splice(+v, 1); toast('Frage gelöscht.'); }
   else if(a === 'addslots'){ S.modal = {k:'addslots'}; }
   else if(a === 'new'){ S.modal = {k:'new'}; }
+  else if(a === 'copyfeed'){
+    try{ navigator.clipboard.writeText(v).then(() => toast('Kalender-Link kopiert.'), () => toast('Kopieren nicht erlaubt, bitte markieren.')); }catch(_){ toast('Kopieren nicht erlaubt.'); }
+    return;
+  }
   else if(a === 'copy'){
     const t = `Kennung: ${S.modal.code}\nZugangscode: ${S.modal.pin}`;
     try{ navigator.clipboard.writeText(t).then(() => toast('Kopiert.'), () => toast('Kopieren nicht erlaubt.')); }catch(_){ toast('Kopieren nicht erlaubt.'); }
